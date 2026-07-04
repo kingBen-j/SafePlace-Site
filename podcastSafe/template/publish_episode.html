@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Publier un épisode — The SafePlace by K{% endblock %}
+{% block content %}
+<main class="max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-10">
+
+  <div class="mb-10 text-center">
+    <h1 class="font-display-lg text-primary text-3xl md:text-5xl mb-3">Publier un épisode</h1>
+    <p class="text-on-surface-variant text-body-lg">Ajoutez un nouveau podcast ou une nouvelle vidéo.</p>
+  </div>
+
+  <div class="max-w-2xl mx-auto bg-surface-container-lowest p-8 rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+
+    {% if error %}
+    <div role="alert" class="mb-6 p-4 rounded-xl bg-error-container text-on-error-container">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" class="space-y-5">
+      {% csrf_token %}
+      <div>
+        <label for="id_title" class="block font-label-md text-on-surface mb-2 text-sm">Titre *</label>
+        <input id="id_title" type="text" name="title" required
+               class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+      </div>
+
+      <div>
+        <label for="id_description" class="block font-label-md text-on-surface mb-2 text-sm">Description *</label>
+        <textarea id="id_description" name="description" required rows="4"
+                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md resize-none"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="id_episode_type" class="block font-label-md text-on-surface mb-2 text-sm">Type *</label>
+          <select id="id_episode_type" name="episode_type"
+                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md">
+            <option value="podcast">Podcast</option>
+            <option value="video">Vidéo</option>
+          </select>
+        </div>
+        <div>
+          <label for="id_category" class="block font-label-md text-on-surface mb-2 text-sm">Catégorie</label>
+          <select id="id_category" name="category"
+                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md">
+            <option value="">— Aucune —</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="id_audio_url" class="block font-label-md text-on-surface mb-2 text-sm">URL Audio (pour un podcast)</label>
+        <input id="id_audio_url" type="url" name="audio_url" placeholder="https://exemple.com/audio.mp3"
+               class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+      </div>
+
+      <div>
+        <label for="id_video_url" class="block font-label-md text-on-surface mb-2 text-sm">URL Vidéo (YouTube ou lien direct)</label>
+        <input id="id_video_url" type="url" name="video_url" placeholder="https://youtube.com/watch?v=..."
+               class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+      </div>
+
+      <div>
+        <label for="id_thumbnail" class="block font-label-md text-on-surface mb-2 text-sm">Image miniature (URL) — affichée avant la lecture</label>
+        <input id="id_thumbnail" type="url" name="thumbnail" placeholder="https://exemple.com/image.jpg"
+               class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+        <p class="text-xs text-on-surface-variant mt-1">Optionnel : pour une vidéo YouTube, la miniature est récupérée automatiquement.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="id_duration" class="block font-label-md text-on-surface mb-2 text-sm">Durée (ex: 42:30)</label>
+          <input id="id_duration" type="text" name="duration" placeholder="42:30"
+                 class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+        </div>
+        <div>
+          <label for="id_cover_color" class="block font-label-md text-on-surface mb-2 text-sm">Couleur de couverture</label>
+          <input id="id_cover_color" type="color" name="cover_color" value="#00261b"
+                 class="w-full h-[46px] px-2 border border-outline-variant rounded-xl bg-surface-container-low"/>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full bg-primary text-on-primary font-bold py-4 rounded-full hover:opacity-90 active:scale-95 transition-all">
+        Publier l'épisode
+      </button>
+    </form>
+  </div>
+</main>
+{% endblock %}

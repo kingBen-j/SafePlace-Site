@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Gérer les Live Streams — The SafePlace by K{% endblock %}
+{% block content %}
+<main class="max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-10">
+
+  <div class="mb-10 text-center">
+    <h1 class="font-display-lg text-primary text-3xl md:text-5xl mb-3">Gérer les Live Streams</h1>
+    <p class="text-on-surface-variant text-body-lg">Créez et suivez vos diffusions en direct.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter max-w-5xl mx-auto">
+
+    <!-- Formulaire de création -->
+    <div class="bg-surface-container-lowest p-8 rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+      <h3 class="font-headline-md text-primary mb-6 text-xl">Nouveau Live Stream</h3>
+
+      <div id="live-form-error" role="alert" class="mb-4 p-4 rounded-xl bg-error-container text-on-error-container" style="display:none"></div>
+      <div id="live-form-success" role="status" class="mb-4 p-4 rounded-xl bg-secondary-container text-on-secondary-container" style="display:none"></div>
+
+      <form id="live-stream-form" class="space-y-5">
+        {% csrf_token %}
+        <div>
+          <label for="id_title" class="block font-label-md text-on-surface mb-2 text-sm">Titre *</label>
+          <input id="id_title" type="text" name="title" required
+                 class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+        </div>
+        <div>
+          <label for="id_description" class="block font-label-md text-on-surface mb-2 text-sm">Description</label>
+          <textarea id="id_description" name="description" rows="3"
+                    class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md resize-none"></textarea>
+        </div>
+        <div>
+          <label for="id_platform" class="block font-label-md text-on-surface mb-2 text-sm">Plateforme *</label>
+          <select id="id_platform" name="platform" required
+                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md">
+            {% for value, label in platforms %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="id_stream_url" class="block font-label-md text-on-surface mb-2 text-sm">URL du stream</label>
+          <input id="id_stream_url" type="url" name="stream_url"
+                 class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+        </div>
+        <div>
+          <label for="id_embed_url" class="block font-label-md text-on-surface mb-2 text-sm">URL d'intégration (iframe)</label>
+          <input id="id_embed_url" type="url" name="embed_url"
+                 class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+        </div>
+        <div>
+          <label for="id_status" class="block font-label-md text-on-surface mb-2 text-sm">Statut</label>
+          <select id="id_status" name="status"
+                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md">
+            {% for value, label in statuses %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-primary text-on-primary font-bold py-4 rounded-full hover:opacity-90 active:scale-95 transition-all">
+          Créer le Live Stream
+        </button>
+      </form>
+    </div>
+
+    <!-- Liste des lives existants -->
+    <div class="bg-surface-container-lowest p-8 rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+      <h3 class="font-headline-md text-primary mb-6 text-xl">Live Streams existants</h3>
+      <ul class="space-y-4">
+        {% for stream in live_streams %}
+        <li class="p-4 rounded-xl border border-outline-variant">
+          <p class="font-bold text-on-surface">{{ stream.title }}</p>
+          <p class="text-sm text-on-surface-variant">{{ stream.get_platform_display }} — {{ stream.get_status_display }}</p>
+        </li>
+        {% empty %}
+        <li class="text-on-surface-variant text-sm">Aucun live stream pour le moment.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</main>
+
+<script>
+document.getElementById('live-stream-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const errorEl = document.getElementById('live-form-error');
+  const successEl = document.getElementById('live-form-success');
+  errorEl.style.display = 'none';
+  successEl.style.display = 'none';
+
+  const formData = new FormData(e.target);
+  try {
+    const res = await fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: formData,
+    });
+    const data = await res.json();
+    if (data.success) {
+      successEl.textContent = data.message || 'Live Stream créé avec succès.';
+      successEl.style.display = 'block';
+      e.target.reset();
+      setTimeout(() => window.location.reload(), 800);
+    } else {
+      errorEl.textContent = data.error || 'Une erreur est survenue.';
+      errorEl.style.display = 'block';
+    }
+  } catch (err) {
+    errorEl.textContent = 'Impossible de contacter le serveur.';
+    errorEl.style.display = 'block';
+  }
+});
+</script>
+{% endblock %}

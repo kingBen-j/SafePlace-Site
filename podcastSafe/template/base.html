@@ -1,0 +1,632 @@
+{% load static %}
+<!DOCTYPE html>
+<html class="light" lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{% block title %}The SafePlace by K{% endblock %}</title>
+<meta name="description" content="{% block meta_description %}Votre refuge de foi et d'inspirations chrétiennes{% endblock %}"/>
+<link rel="stylesheet" href="{% static 'css/main.css' %}"/>
+<link rel="stylesheet" href="{% static 'css/3d.css' %}"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "on-primary": "#ffffff", "surface-dim": "#dadad8",
+        "secondary-container": "#9ff700", "surface-container-highest": "#e2e3e0",
+        "surface-container-high": "#e8e8e6", "secondary": "#416900",
+        "secondary-fixed": "#a1fb00", "secondary-fixed-dim": "#8ddc00",
+        "surface-container": "#eeeeec", "primary-fixed-dim": "#a0d1bc",
+        "surface-bright": "#f9f9f7", "inverse-primary": "#a0d1bc",
+        "outline-variant": "#c0c8c3", "on-error": "#ffffff",
+        "inverse-surface": "#2f3130", "on-primary-container": "#79a894",
+        "on-background": "#1a1c1b", "on-secondary-fixed": "#102000",
+        "primary-container": "#0b3d2e", "tertiary-container": "#333636",
+        "on-error-container": "#93000a", "primary": "#00261b",
+        "surface": "#f9f9f7", "primary-fixed": "#bcedd7",
+        "surface-container-low": "#f4f4f1", "surface-variant": "#e2e3e0",
+        "on-surface": "#1a1c1b", "on-secondary-container": "#446e00",
+        "inverse-on-surface": "#f1f1ef", "error": "#ba1a1a",
+        "outline": "#717974", "surface-tint": "#396756",
+        "on-secondary": "#ffffff", "error-container": "#ffdad6",
+        "on-surface-variant": "#414944", "on-tertiary": "#ffffff",
+        "surface-container-lowest": "#ffffff", "background": "#f9f9f7",
+        "tertiary": "#1d2121", "tertiary-fixed-dim": "#c4c7c6",
+        "on-primary-fixed": "#002116",
+      },
+      borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+      spacing: {
+        "margin-desktop": "40px", "margin-mobile": "16px",
+        "container-max-width": "1440px", "base": "8px",
+        "gutter": "24px", "margin-tablet": "24px", "section-gap": "64px"
+      },
+      fontFamily: {
+        "body-md": ["Inter"], "label-md": ["Inter"],
+        "headline-lg": ["Montserrat"], "headline-md": ["Montserrat"],
+        "display-lg": ["Montserrat"], "body-lg": ["Inter"],
+        "headline-lg-mobile": ["Montserrat"], "label-sm": ["Inter"]
+      },
+      fontSize: {
+        "body-md": ["16px", {"lineHeight":"24px","fontWeight":"400"}],
+        "label-md": ["14px", {"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],
+        "headline-lg": ["32px", {"lineHeight":"40px","fontWeight":"700"}],
+        "headline-md": ["24px", {"lineHeight":"32px","fontWeight":"600"}],
+        "display-lg": ["48px", {"lineHeight":"56px","letterSpacing":"-0.02em","fontWeight":"700"}],
+        "body-lg": ["18px", {"lineHeight":"28px","fontWeight":"400"}],
+        "headline-lg-mobile": ["28px", {"lineHeight":"36px","fontWeight":"700"}],
+        "label-sm": ["12px", {"lineHeight":"16px","fontWeight":"500"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+  .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; display:inline-block; line-height:1; }
+  .glass-player { background: rgba(255,255,255,0.85); backdrop-filter: blur(20px); }
+  @keyframes livePulse { 0%{box-shadow:0 0 0 0px rgba(161,251,0,0.7)} 70%{box-shadow:0 0 0 10px rgba(161,251,0,0)} 100%{box-shadow:0 0 0 0px rgba(161,251,0,0)} }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.2)} }
+  .pulse-dot { animation: pulse 2s cubic-bezier(0.4,0,0.6,1) infinite; }
+  body { -webkit-font-smoothing: antialiased; }
+
+  /* Mobile Navigation Menu */
+  .sp-nav__mobile {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+  }
+  .sp-nav__mobile.open {
+    display: flex;
+  }
+  .sp-nav__mobile-panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 320px;
+    background: #f9f9f7;
+    padding: 24px;
+    overflow-y: auto;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  .sp-nav__mobile-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    color: #1a1c1b;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+  }
+  .sp-nav__mobile-link:hover {
+    background: rgba(65,105,0,0.1);
+    color: #416900;
+  }
+  .sp-nav__mobile-link--active {
+    background: rgba(65,105,0,0.15);
+    color: #416900;
+    font-weight: 600;
+  }
+
+  /* Responsive Navigation Adjustments */
+  @media (max-width: 1024px) {
+    .glass-player {
+      padding: 12px 16px;
+    }
+    .glass-player .flex.items-center.gap-4 {
+      gap: 8px;
+    }
+    .glass-player > div:first-child {
+      width: auto;
+    }
+    .glass-player > div:nth-child(2) {
+      width: 100%;
+      max-width: none;
+    }
+    .glass-player > div:last-child {
+      display: none;
+    }
+    .glass-player #volume-bar {
+      display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .glass-player {
+      padding: 10px 12px;
+    }
+    .glass-player .flex.items-center.gap-6 {
+      gap: 12px;
+    }
+    .glass-player .text-label-sm {
+      font-size: 11px;
+    }
+    .glass-player .w-12.h-12 {
+      width: 40px;
+      height: 40px;
+    }
+    .glass-player .w-12.h-12.rounded-full {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .glass-player {
+      padding: 8px 10px;
+    }
+    .glass-player .flex.items-center.gap-6 {
+      gap: 8px;
+    }
+    .glass-player .material-symbols-outlined {
+      font-size: 20px;
+    }
+    .glass-player .text-label-sm {
+      display: none;
+    }
+  }
+
+  /* Mobile mini-player (collé en bas de l'écran) */
+  #sp-mobile-player {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 45;
+    background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(0,38,27,0.1);
+    padding: 10px 16px;
+    box-shadow: 0 -4px 20px rgba(11,61,46,0.12);
+    align-items: center;
+    gap: 12px;
+  }
+  #sp-mobile-player.sp-player-visible {
+    display: flex;
+  }
+  @media (min-width: 1024px) {
+    #sp-mobile-player { display: none !important; }
+  }
+  #sp-mobile-progress {
+    height: 3px;
+    background: rgba(0,38,27,0.1);
+    border-radius: 99px;
+    flex: 1;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #sp-mobile-progress-fill {
+    height: 100%;
+    background: #9ff700;
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  /* ── Footer (toujours en bas de page, même si le contenu est court) ── */
+  body { display: flex; flex-direction: column; }
+  .sp-footer-gap { flex: 1 0 4rem; }
+  .sp-footer {
+    background: linear-gradient(160deg, #00150f 0%, #00261b 55%, #062b1d 100%);
+    color: #d9e8de;
+    position: relative;
+    overflow: hidden;
+  }
+  .sp-footer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(600px 320px at 90% 0%, rgba(159,247,0,0.08), transparent 60%),
+      radial-gradient(500px 300px at 0% 100%, rgba(160,209,188,0.07), transparent 60%);
+  }
+  .sp-footer__inner {
+    position: relative;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 2rem;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+    gap: 2.5rem;
+  }
+  @media (max-width: 900px) {
+    .sp-footer__inner { grid-template-columns: 1fr 1fr; padding: 2.5rem 1.25rem 1.5rem; gap: 2rem; }
+  }
+  @media (max-width: 520px) {
+    .sp-footer__inner { grid-template-columns: 1fr; }
+  }
+  .sp-footer__brand img { height: 52px; width: auto; margin-bottom: 0.9rem; filter: drop-shadow(0 0 10px rgba(159,247,0,0.25)); }
+  .sp-footer__brand p { font-size: 0.85rem; line-height: 1.65; color: rgba(217,232,222,0.75); max-width: 300px; }
+  .sp-footer__verse {
+    margin-top: 1.1rem;
+    padding: 0.7rem 1rem;
+    border-left: 3px solid #9ff700;
+    background: rgba(159,247,0,0.06);
+    border-radius: 0 10px 10px 0;
+    font-size: 0.78rem;
+    font-style: italic;
+    color: rgba(217,232,222,0.85);
+    max-width: 300px;
+  }
+  .sp-footer h4 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9ff700;
+    margin-bottom: 1.1rem;
+  }
+  .sp-footer__links { display: flex; flex-direction: column; gap: 0.6rem; }
+  .sp-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: rgba(217,232,222,0.78);
+    text-decoration: none;
+    transition: color 0.18s ease, transform 0.18s ease;
+    width: fit-content;
+  }
+  .sp-footer__links a:hover { color: #9ff700; transform: translateX(3px); }
+  .sp-footer__links .material-symbols-outlined { font-size: 17px; opacity: 0.7; }
+  .sp-footer__social { display: flex; gap: 10px; margin-top: 0.25rem; flex-wrap: wrap; }
+  .sp-footer__social a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #d9e8de;
+    transition: all 0.2s ease;
+  }
+  .sp-footer__social a:hover {
+    background: #9ff700;
+    border-color: #9ff700;
+    color: #00261b;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(159,247,0,0.35);
+  }
+  .sp-footer__social svg { width: 18px; height: 18px; fill: currentColor; }
+  .sp-footer__don {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 1.2rem;
+    padding: 0.7rem 1.4rem;
+    background: #9ff700;
+    color: #00261b;
+    font-weight: 800;
+    font-size: 0.85rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .sp-footer__don:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(159,247,0,0.4); }
+  .sp-footer__bottom {
+    position: relative;
+    border-top: 1px solid rgba(255,255,255,0.09);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    max-width: 1440px;
+    margin: 0 auto;
+    font-size: 0.78rem;
+    color: rgba(217,232,222,0.55);
+  }
+  /* Desktop : le player audio fixe recouvre le bas de l'écran — on réserve
+     cet espace À L'INTÉRIEUR du footer (sombre), pour qu'il soit collé
+     tout en bas sans bande claire en dessous. */
+  @media (min-width: 1024px) {
+    .sp-footer__bottom { padding-bottom: calc(1.1rem + 92px); }
+  }
+  /* Mobile : espace pour le mini-player quand il est visible */
+  body:has(#sp-mobile-player.sp-player-visible) .sp-footer__bottom { padding-bottom: calc(1.1rem + 64px); }
+  @media (min-width: 1024px) {
+    body:has(#sp-mobile-player.sp-player-visible) .sp-footer__bottom { padding-bottom: calc(1.1rem + 92px); }
+  }
+  .sp-footer__bottom a { color: rgba(217,232,222,0.75); text-decoration: none; }
+  .sp-footer__bottom a:hover { color: #9ff700; }
+</style>
+{% block extra_css %}{% endblock %}
+{% block head_extra %}{% endblock %}
+</head>
+<body class="text-on-background font-body-md text-body-md w-full min-h-screen overflow-x-hidden">
+
+<!-- Navigation -->
+<header class="sticky top-0 z-50 bg-surface/80 backdrop-blur-md shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+  <nav class="flex justify-between items-center px-4 md:px-margin-desktop py-4 max-w-container-max-width mx-auto w-full">
+    <div class="flex items-center gap-8">
+      <a href="{% url 'home' %}" class="flex items-center shrink-0">
+        <img src="{% static 'img/logo-sm.png' %}" alt="The SafePlace by K" class="h-12 w-auto object-contain" style="filter:drop-shadow(0 0 8px rgba(0,38,27,.3))"/>
+      </a>
+      <div class="hidden md:flex items-center gap-6">
+        <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Accueil</a>
+        <a href="{% url 'live' %}" class="{% if request.resolver_match.url_name == 'live' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Live</a>
+        <a href="{% url 'podcasts' %}" class="{% if request.resolver_match.url_name == 'podcasts' or request.resolver_match.url_name == 'podcast_detail' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Podcasts</a>
+        <a href="{% url 'videos' %}" class="{% if request.resolver_match.url_name == 'videos' or request.resolver_match.url_name == 'video_detail' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Vidéos</a>
+        <a href="{% url 'evenements' %}" class="{% if request.resolver_match.url_name == 'evenements' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Événements</a>
+        <a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">Contact</a>
+        <a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}text-primary border-b-2 border-secondary font-bold pb-1{% else %}text-on-surface-variant font-medium hover:text-secondary{% endif %} transition-colors duration-200 text-body-md">À Propos</a>
+        <a href="{% url 'don' %}" class="flex items-center gap-1.5 bg-secondary text-primary font-bold px-4 py-1.5 rounded-full text-sm hover:opacity-90 transition-all">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1">volunteer_activism</span>Faire un don
+        </a>
+        {% if user.is_superuser %}
+        <a href="{% url 'studio_live' %}" class="flex items-center gap-1.5 bg-primary text-on-primary font-bold px-4 py-1.5 rounded-full text-sm hover:opacity-90 transition-all" style="background:#ff4455">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1">sensors</span>Studio
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      {% if user.is_authenticated %}
+      <div class="flex items-center justify-center w-11 h-11 rounded-full overflow-hidden border border-outline-variant bg-surface-container">
+        {% if profile_photo_url %}
+        <img src="{{ profile_photo_url }}" alt="{{ user.first_name|default:user.username }}" class="w-full h-full object-cover" />
+        {% else %}
+        <span class="font-bold text-sm text-primary">
+          {% if user.first_name %}{{ user.first_name|first|upper }}{% if user.last_name %}{{ user.last_name|first|upper }}{% endif %}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+      <!-- Mobile nav toggle -->
+      <button id="sp-nav-toggle" class="md:hidden flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors">
+        <span class="material-symbols-outlined text-primary">menu</span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+{% block content %}{% endblock %}
+
+<!-- Espace extensible : pousse le footer au bas de l'écran sur les pages courtes -->
+<div class="sp-footer-gap" aria-hidden="true"></div>
+
+<!-- Footer -->
+<footer class="sp-footer">
+  <div class="sp-footer__inner">
+
+    <!-- Marque -->
+    <div class="sp-footer__brand">
+      <img src="{% static 'img/logo-sm.png' %}" alt="The SafePlace by K"/>
+      <p>Votre refuge de foi et d'inspirations chrétiennes. Podcasts, vidéos, lives et événements pour nourrir votre marche avec Dieu, où que vous soyez.</p>
+      <div class="sp-footer__verse">« Venez à moi, vous tous qui êtes fatigués, et je vous donnerai du repos. » — Matthieu 11:28</div>
+    </div>
+
+    <!-- Navigation -->
+    <div>
+      <h4>Explorer</h4>
+      <div class="sp-footer__links">
+        <a href="{% url 'home' %}"><span class="material-symbols-outlined">home</span>Accueil</a>
+        <a href="{% url 'live' %}"><span class="material-symbols-outlined">sensors</span>Live</a>
+        <a href="{% url 'podcasts' %}"><span class="material-symbols-outlined">headphones</span>Podcasts</a>
+        <a href="{% url 'videos' %}"><span class="material-symbols-outlined">smart_display</span>Vidéos</a>
+        <a href="{% url 'evenements' %}"><span class="material-symbols-outlined">event</span>Événements</a>
+      </div>
+    </div>
+
+    <!-- À propos -->
+    <div>
+      <h4>La communauté</h4>
+      <div class="sp-footer__links">
+        <a href="{% url 'about' %}"><span class="material-symbols-outlined">church</span>À propos</a>
+        <a href="{% url 'contact' %}"><span class="material-symbols-outlined">mail</span>Contact</a>
+        <a href="{% url 'don' %}"><span class="material-symbols-outlined">volunteer_activism</span>Faire un don</a>
+      </div>
+    </div>
+
+    <!-- Réseaux -->
+    <div>
+      <h4>Suivez-nous</h4>
+      <div class="sp-footer__social">
+        <a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube">
+          <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
+        </a>
+        <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok">
+          <svg viewBox="0 0 24 24"><path d="M19.6 5.8a5 5 0 0 1-3.4-3.7c-.1-.4-.1-.8-.1-1.1h-3.7v14.6a3.1 3.1 0 1 1-2.2-3v-3.8a6.9 6.9 0 1 0 6 6.8V8.8a8.6 8.6 0 0 0 4.6 1.3V6.4c-.4 0-.8-.2-1.2-.6z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2a3.8 3.8 0 0 1-.9 1.4c-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.8 3.8 0 0 1-1.4-.9 3.8 3.8 0 0 1-.9-1.4c-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.8.1-1.1.1-1.5.2-1.8.3-.4.2-.7.4-1 .7-.3.3-.5.6-.7 1-.1.3-.3.7-.3 1.8-.1 1.3-.1 1.7-.1 4.8s0 3.5.1 4.8c.1 1.1.2 1.5.3 1.8.2.4.4.7.7 1 .3.3.6.5 1 .7.3.1.7.3 1.8.3 1.3.1 1.7.1 4.8.1s3.5 0 4.8-.1c1.1-.1 1.5-.2 1.8-.3.4-.2.7-.4 1-.7.3-.3.5-.6.7-1 .1-.3.3-.7.3-1.8.1-1.3.1-1.7.1-4.8s0-3.5-.1-4.8c-.1-1.1-.2-1.5-.3-1.8-.2-.4-.4-.7-.7-1-.3-.3-.6-.5-1-.7-.3-.1-.7-.3-1.8-.3-1.3-.1-1.7-.1-4.8-.1zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8zm0 8a3.1 3.1 0 1 0 0-6.2 3.1 3.1 0 0 0 0 6.2zm6.2-8.2a1.1 1.1 0 1 1-2.3 0 1.1 1.1 0 0 1 2.3 0z"/></svg>
+        </a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+          <svg viewBox="0 0 24 24"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.6-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>
+        </a>
+      </div>
+      <a href="{% url 'don' %}" class="sp-footer__don">
+        <span class="material-symbols-outlined" style="font-size:17px;font-variation-settings:'FILL' 1">volunteer_activism</span>
+        Soutenir la mission
+      </a>
+    </div>
+  </div>
+
+  <div class="sp-footer__bottom">
+    <span>© {% now "Y" %} The SafePlace by K — Tous droits réservés.</span>
+    <span style="display:inline-flex;align-items:center;gap:5px">Fait avec foi
+      <span class="material-symbols-outlined" style="font-size:14px;color:#9ff700;font-variation-settings:'FILL' 1">favorite</span>
+      · <a href="{% url 'contact' %}">Nous écrire</a>
+      · Developed by <strong style="color:#9ff700;font-weight:700">BenDev</strong></span>
+  </div>
+</footer>
+
+<!-- Mobile Menu Overlay -->
+<div id="sp-mobile-menu" class="sp-nav__mobile">
+  <div class="sp-nav__mobile-panel">
+    <div class="flex justify-between items-center mb-8">
+      <img src="{% static 'img/logo-sm.png' %}" alt="The SafePlace by K" class="h-10 w-auto object-contain"/>
+      <button id="sp-mobile-close" class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary">close</span>
+      </button>
+    </div>
+    <a href="{% url 'home' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'home' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">home</span>Accueil
+    </a>
+    <a href="{% url 'live' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'live' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">sensors</span>Live
+    </a>
+    <a href="{% url 'podcasts' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'podcasts' or request.resolver_match.url_name == 'podcast_detail' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">headphones</span>Podcasts
+    </a>
+    <a href="{% url 'videos' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'videos' or request.resolver_match.url_name == 'video_detail' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">smart_display</span>Vidéos
+    </a>
+    <a href="{% url 'evenements' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'evenements' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">event</span>Événements
+    </a>
+    <a href="{% url 'about' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'about' %}sp-nav__mobile-link--active{% endif %}">
+      <span class="material-symbols-outlined">church</span>À Propos
+    </a>
+    <a href="{% url 'contact' %}" class="sp-nav__mobile-link">
+      <span class="material-symbols-outlined">mail</span>Contact
+    </a>
+    <a href="{% url 'don' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'don' %}sp-nav__mobile-link--active{% endif %}" style="background:rgba(159,247,0,0.15);color:#416900;font-weight:700">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">volunteer_activism</span>Faire un don
+    </a>
+    {% if user.is_superuser %}
+    <a href="{% url 'studio_live' %}" class="sp-nav__mobile-link {% if request.resolver_match.url_name == 'studio_live' %}sp-nav__mobile-link--active{% endif %}" style="background:rgba(255,68,85,0.12);color:#ff4455;font-weight:700">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">sensors</span>Studio Live
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Player Persistant (Desktop) -->
+<footer class="fixed bottom-0 left-0 w-full z-40 hidden lg:block" id="sp-player">
+  <div class="glass-player px-10 py-4 border-t border-white/20 shadow-[0px_-4px_20px_rgba(11,61,46,0.08)] flex items-center justify-between">
+    <div class="flex items-center gap-4 w-1/4">
+      <div class="w-12 h-12 rounded-lg flex items-center justify-center text-white text-xl" style="background:linear-gradient(135deg,#00261b,#416900)" id="player-cover">
+        <span class="material-symbols-outlined">church</span>
+      </div>
+      <div class="min-w-0">
+        <h5 class="font-bold text-on-surface truncate text-sm" id="player-title">The SafePlace by K</h5>
+        <p class="text-label-sm text-on-surface-variant truncate" id="player-host">Votre refuge de foi</p>
+      </div>
+      <button class="text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined">favorite</span></button>
+    </div>
+    <div class="flex flex-col items-center gap-2 w-2/4 max-w-xl">
+      <div class="flex items-center gap-6">
+        <button class="text-on-surface-variant hover:text-secondary"><span class="material-symbols-outlined">shuffle</span></button>
+        <button class="text-on-surface-variant hover:text-secondary" id="prev-btn"><span class="material-symbols-outlined">skip_previous</span></button>
+        <button class="bg-primary text-on-primary w-12 h-12 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition-all" id="play-pause-btn">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1" id="play-icon">play_arrow</span>
+        </button>
+        <button class="text-on-surface-variant hover:text-secondary" id="next-btn"><span class="material-symbols-outlined">skip_next</span></button>
+        <button class="text-on-surface-variant hover:text-secondary"><span class="material-symbols-outlined">repeat</span></button>
+      </div>
+      <div class="w-full flex items-center gap-4">
+        <span class="text-label-sm text-on-surface-variant" id="current-time">0:00</span>
+        <div class="flex-1 h-1.5 bg-primary/10 rounded-full relative overflow-hidden cursor-pointer" id="progress-bar">
+          <div class="absolute left-0 top-0 h-full bg-secondary rounded-full" id="progress-fill" style="width:0%"></div>
+        </div>
+        <span class="text-label-sm text-on-surface-variant" id="total-time">0:00</span>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-6 w-1/4">
+      <button class="text-on-surface-variant hover:text-secondary"><span class="material-symbols-outlined">playlist_play</span></button>
+      <div class="flex items-center gap-2 w-32" id="volume-bar">
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]">volume_up</span>
+        <div class="flex-1 h-1 bg-primary/10 rounded-full"><div class="h-full w-3/4 bg-on-surface-variant rounded-full" id="volume-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Mini-player Mobile -->
+<div id="sp-mobile-player" role="region" aria-label="Lecteur audio">
+  <!-- Cover miniature -->
+  <div id="sp-mob-cover"
+       style="width:40px;height:40px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,#00261b,#416900);display:flex;align-items:center;justify-content:center">
+    <span class="material-symbols-outlined text-white" style="font-size:18px">church</span>
+  </div>
+  <!-- Titre + barre progression -->
+  <div style="flex:1;min-width:0">
+    <p id="sp-mob-title" style="font-size:13px;font-weight:700;color:#00261b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">The SafePlace by K</p>
+    <div id="sp-mobile-progress" style="margin-top:4px">
+      <div id="sp-mobile-progress-fill"></div>
+    </div>
+  </div>
+  <!-- Play/Pause -->
+  <button id="sp-mob-play-btn"
+          style="width:40px;height:40px;border-radius:50%;background:#00261b;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform 0.2s"
+          aria-label="Lecture / Pause">
+    <span id="sp-mob-play-icon" class="material-symbols-outlined text-white" style="font-size:22px;font-variation-settings:'FILL' 1">play_arrow</span>
+  </button>
+  <!-- Fermer -->
+  <button id="sp-mob-close-btn"
+          style="width:32px;height:32px;border-radius:50%;background:rgba(0,38,27,0.08);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"
+          aria-label="Fermer le player">
+    <span class="material-symbols-outlined" style="font-size:18px;color:#00261b">close</span>
+  </button>
+</div>
+
+<audio id="sp-audio" preload="none"></audio>
+<script src="{% static 'js/volume-boost.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/player.js' %}"></script>
+<script src="{% static 'js/3d-effects.js' %}"></script>
+<script>
+// Mobile Navigation Toggle
+(function() {
+  const navToggle = document.getElementById('sp-nav-toggle');
+  const mobileMenu = document.getElementById('sp-mobile-menu');
+  const mobileClose = document.getElementById('sp-mobile-close');
+  
+  if (navToggle && mobileMenu) {
+    navToggle.addEventListener('click', function() {
+      mobileMenu.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+  }
+  
+  if (mobileClose && mobileMenu) {
+    mobileClose.addEventListener('click', function() {
+      mobileMenu.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+  }
+  
+  // Close menu when clicking outside
+  if (mobileMenu) {
+    mobileMenu.addEventListener('click', function(e) {
+      if (e.target === mobileMenu) {
+        mobileMenu.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    });
+  }
+  
+  // Close menu on escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && mobileMenu && mobileMenu.classList.contains('open')) {
+      mobileMenu.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+})();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

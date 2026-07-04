@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Faire un Don — The SafePlace by K{% endblock %}
+{% block content %}
+<main class="max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-10">
+
+  <!-- En-tête -->
+  <div class="mb-10 text-center">
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-secondary-container mb-4">
+      <span class="material-symbols-outlined text-secondary text-3xl" style="font-variation-settings:'FILL' 1">volunteer_activism</span>
+    </div>
+    <h1 class="font-display-lg text-primary text-3xl md:text-5xl mb-3">Faire un Don</h1>
+    <p class="text-on-surface-variant text-body-lg max-w-xl mx-auto">
+      Votre générosité nous permet de continuer cette mission de foi et d'inspiration. Merci du fond du cœur.
+    </p>
+    <p class="mt-3 text-secondary font-bold italic">"Que chacun donne comme il l'a résolu en son cœur" — 2 Corinthiens 9:7</p>
+  </div>
+
+  <!-- Numéro de contact -->
+  <div class="max-w-md mx-auto mb-10 bg-primary text-on-primary rounded-[24px] p-6 flex items-center gap-4 shadow-lg">
+    <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+      <span class="material-symbols-outlined text-secondary-fixed text-2xl" style="font-variation-settings:'FILL' 1">phone_iphone</span>
+    </div>
+    <div>
+      <p class="text-white/60 text-sm mb-0.5">Numéro de réception</p>
+      <p class="text-white font-bold text-xl tracking-widest">07 77 09 41 04</p>
+      <p class="text-white/60 text-xs mt-1">Orange Money · Wave</p>
+    </div>
+  </div>
+
+  <!-- Cartes de paiement -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter max-w-3xl mx-auto">
+
+    <!-- Orange Money -->
+    <div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)] overflow-hidden flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center gap-3 px-6 py-5" style="background:linear-gradient(135deg,#ff6600,#ff8c00)">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+          <span class="material-symbols-outlined text-white text-xl" style="font-variation-settings:'FILL' 1">monetization_on</span>
+        </div>
+        <div>
+          <h2 class="text-white font-bold text-lg leading-none">Orange Money</h2>
+          <p class="text-white/75 text-xs mt-0.5">Paiement mobile</p>
+        </div>
+      </div>
+      <!-- QR Code -->
+      <div class="flex-1 flex flex-col items-center justify-center p-8 gap-4">
+        <div class="w-64 h-64 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center gap-3 p-4" style="border-color:#ff6600;background:rgba(255,102,0,0.04)">
+          <span class="material-symbols-outlined text-5xl" style="color:#ff6600;opacity:.5">qr_code_2</span>
+          <p class="font-bold text-sm" style="color:#ff6600">QR code indisponible</p>
+          <p class="text-xs text-on-surface-variant">Utilisez le numéro ci-dessous</p>
+        </div>
+        <p class="text-on-surface-variant text-sm text-center">Scannez ce QR code avec l'application Orange Money</p>
+        <div class="w-full bg-surface-container rounded-xl px-4 py-3 text-center">
+          <p class="text-xs text-on-surface-variant mb-1">Ou entrez le numéro</p>
+          <p class="font-bold text-primary text-lg tracking-widest">07 77 09 41 04</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wave -->
+    <div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)] overflow-hidden flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center gap-3 px-6 py-5" style="background:linear-gradient(135deg,#1a8fff,#0066cc)">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+          <span class="material-symbols-outlined text-white text-xl" style="font-variation-settings:'FILL' 1">waves</span>
+        </div>
+        <div>
+          <h2 class="text-white font-bold text-lg leading-none">Wave</h2>
+          <p class="text-white/75 text-xs mt-0.5">Paiement mobile</p>
+        </div>
+      </div>
+      <!-- QR Code -->
+      <div class="flex-1 flex flex-col items-center justify-center p-8 gap-4">
+        <div class="w-64 h-64 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center gap-3 p-4" style="border-color:#1a8fff;background:rgba(26,143,255,0.04)">
+          <span class="material-symbols-outlined text-5xl" style="color:#1a8fff;opacity:.5">qr_code_2</span>
+          <p class="font-bold text-sm" style="color:#1a8fff">QR code indisponible</p>
+          <p class="text-xs text-on-surface-variant">Utilisez le numéro ci-dessous</p>
+        </div>
+        <p class="text-on-surface-variant text-sm text-center">Scannez ce QR code avec l'application Wave</p>
+        <div class="w-full bg-surface-container rounded-xl px-4 py-3 text-center">
+          <p class="text-xs text-on-surface-variant mb-1">Ou entrez le numéro</p>
+          <p class="font-bold text-primary text-lg tracking-widest">07 77 09 41 04</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Message de remerciement -->
+  <div class="mt-12 max-w-2xl mx-auto bg-surface-container-low rounded-[24px] p-8 text-center border border-outline-variant">
+    <span class="material-symbols-outlined text-secondary text-4xl mb-3 block" style="font-variation-settings:'FILL' 1">favorite</span>
+    <h3 class="font-headline-md text-primary text-xl mb-3">Merci pour votre soutien</h3>
+    <p class="text-on-surface-variant text-sm leading-relaxed">
+      Chaque contribution, petite ou grande, nous aide à produire du contenu de qualité, maintenir ce refuge spirituel
+      et toucher davantage de personnes avec le message de l'Évangile. Que Dieu vous bénisse abondamment.
+    </p>
+  </div>
+
+</main>
+{% endblock %}
