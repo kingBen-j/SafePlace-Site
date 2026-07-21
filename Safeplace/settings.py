@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'django_celery_beat',
     'podcastSafe',
 ]
 
@@ -213,8 +214,10 @@ if not DASHBOARD_API_KEY and not DEBUG:
         'DASHBOARD_API_KEY n\'est pas défini : l\'API du dashboard est inaccessible '
         'par clé (seule la session admin Django fonctionnera).'
     )
-DASHBOARD_NETLIFY_URL = os.environ.get('DASHBOARD_NETLIFY_URL', 'https://poetic-torte-67284f.netlify.app')
-DASHBOARD_URL = os.environ.get('DASHBOARD_URL', DASHBOARD_NETLIFY_URL)
+# URL du dashboard (front séparé, ex. Netlify) — seule source de vérité, définie
+# dans le .env de prod. Pas de Netlify codé en dur : un dashboard décommissionné
+# resterait sinon indéfiniment autorisé en CORS.
+DASHBOARD_URL = os.environ.get('DASHBOARD_URL', 'http://localhost:5173')
 
 # Normalize origins for CORS (no path allowed)
 def get_origin(url):
@@ -223,7 +226,6 @@ def get_origin(url):
         return f"{parsed.scheme}://{parsed.netloc}"
     return url.rstrip('/')
 
-DASHBOARD_NETLIFY_ORIGIN = get_origin(DASHBOARD_NETLIFY_URL)
 DASHBOARD_ORIGIN = get_origin(DASHBOARD_URL)
 
 # URL publique du site (utilisée pour les redirections Wave après paiement)
@@ -231,8 +233,12 @@ DASHBOARD_ORIGIN = get_origin(DASHBOARD_URL)
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
 
 # ── CORS Configuration ───────────────────────────────────────────────────────
-# Dashboard protégé par API key — on accepte toutes les origines HTTPS.
-CORS_ALLOW_ALL_ORIGINS = True
+# Restreint aux origines du dashboard : avec CORS_ALLOW_CREDENTIALS=True,
+# autoriser "toutes les origines" permettrait à n'importe quel site tiers de
+# rejouer la session admin (cookies) d'un membre du staff connecté. La clé
+# API du dashboard protège les endpoints, mais pas la voie d'auth par session.
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = [DASHBOARD_ORIGIN]
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
@@ -256,6 +262,20 @@ CORS_ALLOW_METHODS = [
     'PUT',
 ]
 
+# ── DRF : limitation de débit ───────────────────────────────────────────────
+# Aucune limite n'existait auparavant : l'API (podcasts, likes, commentaires,
+# statut live…) était librement scriptable/scrapable sans aucun frein.
+REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_CLASSES': [
+        'podcastSafe.throttling.RealIpAnonRateThrottle',
+        'podcastSafe.throttling.RealIpUserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '120/minute',
+        'user': '300/minute',
+    },
+}
+
 
 # ── Paiements et dons désactivés ───────────────────────────────────────────
 # Plus de configuration Stripe / Wave / paiements directs dans ce projet.
@@ -269,6 +289,17 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SECURE      = not DEBUG and not _is_local
 CSRF_COOKIE_HTTPONLY    = True
+
+# ALLOWED_HOSTS contient à la fois l'apex et le "www" (ex: thesafeplace.tech,
+# www.thesafeplace.tech) : sans domaine de cookie explicite, une session/CSRF
+# posée sur l'un des deux hôtes n'est pas envoyée sur l'autre, et l'utilisateur
+# se retrouve déconnecté / bloqué par un CSRF mismatch selon l'hôte visité.
+if not DEBUG and not _is_local and ALLOWED_HOSTS:
+    _cookie_domain = ALLOWED_HOSTS[0].lstrip('.')
+    if _cookie_domain.startswith('www.'):
+        _cookie_domain = _cookie_domain[4:]
+    SESSION_COOKIE_DOMAIN = f'.{_cookie_domain}'
+    CSRF_COOKIE_DOMAIN = f'.{_cookie_domain}'
 
 # Headers de sécurité
 SECURE_CONTENT_TYPE_NOSNIFF     = True
@@ -286,7 +317,7 @@ if not DEBUG and not _is_local:
 
 
 # ── Auth ───────────────────────────────────────────────────────────────────────
-LOGIN_URL          = 'admin:login'
+LOGIN_URL          = 'login'
 LOGIN_REDIRECT_URL = 'home'
 
 
