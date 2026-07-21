@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>SafePlace Studio</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300..700,0..1" rel="stylesheet"/>
@@ -171,8 +171,12 @@ input,textarea,select{font-family:inherit}
 .table-title{font-weight:700;font-size:.95rem}
 .table-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .search-box{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius-sm);padding:7px 12px}
-.search-box input{background:transparent;border:none;outline:none;color:var(--text);font-size:.85rem;width:160px}
+.search-box input{background:transparent;border:none;outline:none;color:var(--text);font-size:.85rem;width:160px;min-width:0}
 .search-box .material-symbols-outlined{color:var(--muted);font-size:17px}
+/* Le tableau peut dépasser sa carte : on le fait défiler horizontalement au lieu de le rogner */
+.table-wrap>div[id$="-body"]{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-hint{display:flex;align-items:center;gap:6px;padding:7px 18px;font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.03);border-bottom:1px solid var(--border)}
+.scroll-hint .material-symbols-outlined{font-size:15px;color:var(--accent)}
 table{width:100%;border-collapse:collapse}
 thead tr{border-bottom:1px solid var(--border)}
 th{padding:10px 16px;text-align:left;font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -316,12 +320,50 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 /* ═══════════════ RESPONSIVE ═══════════════ */
 @media(max-width:768px){
-  #sidebar{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%)}
-  #sidebar.open{transform:none}
-  #content{padding:16px}
-  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  #sidebar{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%);padding-top:env(safe-area-inset-top)}
+  #sidebar.open{transform:none;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  #sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99}
+  #sidebar-backdrop.open{display:block}
+  #content{padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  #topbar{padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+  #page-title{font-size:1rem}
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:10px}
   .two-col{grid-template-columns:1fr}
   .lives-grid{grid-template-columns:1fr}
+
+  /* En-têtes de tableau : outils sur toute la largeur, empilés proprement */
+  .table-head{padding:12px}
+  .table-tools{width:100%}
+  .search-box{flex:1;width:auto;min-width:0}
+  .search-box input{width:100%}
+  th{padding:9px 12px;font-size:.68rem}
+  td{padding:10px 12px;font-size:.82rem}
+  .td-truncate{max-width:140px}
+
+  /* Formulaires : une seule colonne, boutons de modale qui s'empilent */
+  .field-row{grid-template-columns:1fr}
+  .modal-footer{flex-wrap:wrap}
+  .modal-footer .btn{flex:1;justify-content:center}
+  .modal-header{padding:16px 16px 0}
+  .modal-body{padding:16px}
+
+  /* Cartes stats/live un peu plus compactes */
+  .stat-card{padding:14px}
+  .stat-val{font-size:1.5rem}
+  .live-card{padding:16px}
+}
+
+@media(max-width:400px){
+  .stats-grid{grid-template-columns:1fr 1fr;gap:8px}
+  #content{padding:12px}
+  .table-tools{flex-direction:column;align-items:stretch}
+  .table-tools .btn{width:100%;justify-content:center}
+}
+
+@media(max-width:480px){
+  #login-screen{padding:16px}
+  .login-box{padding:28px 20px;border-radius:18px}
+  .field-row{grid-template-columns:1fr}
 }
 
 /* ═══════════════ FINITION PRO ═══════════════ */
@@ -451,6 +493,8 @@ tr:hover td{background:rgba(159,247,0,.045)}
 <div id="app">
 <div class="app-layout">
 
+<div id="sidebar-backdrop" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('open')"></div>
+
 <!-- Sidebar -->
 <aside id="sidebar">
   <div class="sb-logo">
@@ -518,7 +562,7 @@ tr:hover td{background:rgba(159,247,0,.045)}
 <main id="main">
   <div id="topbar">
     <div style="display:flex;align-items:center;gap:12px">
-      <button id="sb-toggle" class="btn btn-ghost btn-icon" style="display:none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+      <button id="sb-toggle" class="btn btn-ghost btn-icon" style="display:none" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebar-backdrop').classList.toggle('open')">
         <span class="material-symbols-outlined">menu</span>
       </button>
       <span id="page-title">Vue d'ensemble</span>
@@ -1320,6 +1364,33 @@ tr:hover td{background:rgba(159,247,0,.045)}
 /* ═══════════════════════════════════════════════════════
    SafePlace Studio — Main App
 ════════════════════════════════════════════════════════ */
+
+/* Ajoute/retire un bandeau « fais glisser » au-dessus de chaque tableau qui
+   dépasse la largeur de son conteneur (mobile) — se recalcule tout seul via
+   MutationObserver à chaque chargement/filtrage de tableau, sans avoir à
+   modifier chacun des générateurs de tableau (podcasts, vidéos, événements,
+   catégories, commentaires…). */
+function initScrollHints() {
+  const bodies = document.querySelectorAll('.table-wrap > div[id$="-body"]');
+  const check = (el) => {
+    const scrollable = el.scrollWidth > el.clientWidth + 4 && window.innerWidth <= 768;
+    const existing = el.previousElementSibling;
+    const hasHint = existing && existing.classList && existing.classList.contains('scroll-hint');
+    if (scrollable && !hasHint) {
+      const hint = document.createElement('div');
+      hint.className = 'scroll-hint';
+      hint.innerHTML = '<span class="material-symbols-outlined">swipe</span> Fais glisser le tableau pour voir toutes les colonnes';
+      el.parentElement.insertBefore(hint, el);
+    } else if (!scrollable && hasHint) {
+      existing.remove();
+    }
+  };
+  bodies.forEach(check);
+  const recheck = () => bodies.forEach(check);
+  new MutationObserver(recheck).observe(document.getElementById('content'), { childList: true, subtree: true });
+  window.addEventListener('resize', recheck);
+}
+
 const SP = {
 
   /* ── Config ── */
@@ -1438,9 +1509,24 @@ const SP = {
       });
     });
 
+    /* Indice « glisser » sur les tableaux trop larges pour l'écran (mobile) :
+       plusieurs tableaux (podcasts, vidéos, événements, catégories, commentaires)
+       ont plus de colonnes que ne le permet un écran de téléphone. Le défilement
+       horizontal fonctionne déjà (overflow-x:auto), mais rien ne le signalait :
+       les colonnes Statut/Actions semblaient simplement avoir disparu. */
+    initScrollHints();
+
     /* Responsive sidebar toggle */
     const sbToggle = document.getElementById('sb-toggle');
-    if (window.innerWidth <= 768) sbToggle.style.display = '';
+    const syncSbToggle = () => {
+      sbToggle.style.display = window.innerWidth <= 768 ? '' : 'none';
+      if (window.innerWidth > 768) {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebar-backdrop').classList.remove('open');
+      }
+    };
+    syncSbToggle();
+    window.addEventListener('resize', syncSbToggle);
 
     SP.loadCategories();
     SP.show('overview');
@@ -1500,6 +1586,7 @@ const SP = {
     };
     if (loaders[section]) loaders[section]();
     document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-backdrop').classList.remove('open');
   },
 
   refresh() {
@@ -2160,6 +2247,7 @@ const SP = {
 
     /* ── MESSAGES ── */
     messages: {
+      _list: [],
       setFilter(f) { SP.state.messageFilter=f; SP.sections.messages.load(); },
       async markAllRead() {
         try { await SP.post('/messages/mark-all-read/'); SP.toast('Tous les messages marqués comme lus.'); SP.sections.messages.load(); }
@@ -2174,9 +2262,10 @@ const SP = {
           const badge = document.getElementById('badge-messages');
           badge.textContent = stats.unread||0; badge.style.display=(stats.unread||0)>0?'':'none';
           const msgs = d.messages||[];
+          SP.sections.messages._list = msgs;
           if (!msgs.length) { document.getElementById('messages-body').innerHTML='<div class="empty"><span class="material-symbols-outlined">mail</span><p>Aucun message</p></div>'; return; }
           document.getElementById('messages-body').innerHTML = msgs.map(m=>`
-            <div class="msg-item ${!m.read?'msg-unread':''}" onclick="SP.sections.messages.view(${JSON.stringify(m).replace(/'/g,'&#39;')})">
+            <div class="msg-item ${!m.read?'msg-unread':''}" onclick="SP.sections.messages.viewById(${m.id})">
               ${!m.read?'<div class="msg-unread-dot"></div>':'<div style="width:7px"></div>'}
               <div class="msg-avatar">${(m.name||'?')[0].toUpperCase()}</div>
               <div class="msg-body">
@@ -2187,13 +2276,25 @@ const SP = {
             </div>`).join('');
         } catch(e) { SP.toast('Erreur messages: ' + e.message, 'error'); }
       },
+      viewById(id) {
+        const m = SP.sections.messages._list.find(x => x.id === id);
+        if (m) SP.sections.messages.view(m);
+      },
       async view(m) {
         document.getElementById('msg-modal-from').textContent    = m.name||'Anonyme';
         document.getElementById('msg-modal-email').textContent   = m.email||'';
         document.getElementById('msg-modal-date').textContent    = m.created_at;
         document.getElementById('msg-modal-subject').textContent = m.subject||'(sans objet)';
         document.getElementById('msg-modal-body').textContent    = m.message||'';
-        document.getElementById('msg-modal-reply-btn').href      = `mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject||'')}`;
+        const replyBtn = document.getElementById('msg-modal-reply-btn');
+        if (m.email) {
+          const subject = encodeURIComponent('Re: ' + (m.subject||''));
+          const quoted  = encodeURIComponent(`\n\n---\nLe ${m.created_at}, ${m.name||'Anonyme'} a écrit :\n${m.message||''}`);
+          replyBtn.href = `mailto:${m.email}?subject=${subject}&body=${quoted}`;
+          replyBtn.style.display = '';
+        } else {
+          replyBtn.style.display = 'none';
+        }
         document.getElementById('msg-modal-delete-btn').onclick  = () => { SP.closeModal('modal-message'); SP.sections.messages.del(m.id); };
         SP.openModal('modal-message');
         if (!m.read) {
