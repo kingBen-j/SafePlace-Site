@@ -542,7 +542,7 @@ const Studio = {
   _sending: false,       // verrou envoi
   _configured: { youtube: false, tiktok: false, instagram: false, custom: false },
 
-  API_BASE: '{{ request.build_absolute_uri|slice:":-1" }}'.replace(/\/$/, ''),
+  API_BASE: '{{ request.scheme }}://{{ request.get_host }}',
 
   async init() {
     // Check FFmpeg + load RTMP config status

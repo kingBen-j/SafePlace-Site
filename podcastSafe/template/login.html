@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Connexion — The SafePlace by K{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-bg-wrap {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #00150f 0%, #00261b 45%, #0b3d2e 100%);
+}
+.auth-bg-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.5;
+  z-index: 1;
+  pointer-events: none;
+}
+#auth-particles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.auth-glow { position: absolute; border-radius: 50%; z-index: 1; pointer-events: none; filter: blur(10px); }
+.auth-glow-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(159,247,0,0.14) 0%, transparent 70%); top: -140px; right: -80px; animation: authGlowDrift 12s ease-in-out infinite; }
+.auth-glow-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(20,80,61,0.6) 0%, transparent 70%); bottom: -120px; left: -60px; animation: authGlowDrift 16s ease-in-out 4s infinite reverse; }
+@keyframes authGlowDrift { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-20px,15px) scale(1.08); } }
+.auth-content { position: relative; z-index: 2; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-bg-wrap">
+  <canvas id="auth-particles" aria-hidden="true"></canvas>
+  <div class="auth-glow auth-glow-1" aria-hidden="true"></div>
+  <div class="auth-glow auth-glow-2" aria-hidden="true"></div>
+
+  <main class="auth-content max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-16">
+    <div class="max-w-md mx-auto">
+      <div class="mb-8 text-center">
+        <h1 class="font-display-lg text-3xl md:text-4xl mb-3 text-white">Connexion</h1>
+        <p class="text-white/60 text-body-lg">Retrouvez votre espace The SafePlace by K.</p>
+      </div>
+
+      <div class="bg-surface-container-lowest p-8 rounded-[24px] shadow-[0px_20px_60px_rgba(0,0,0,0.35)]">
+        {% if error %}
+        <div class="mb-5 px-4 py-3 rounded-xl bg-red-50 text-red-700 text-sm font-medium">{{ error }}</div>
+        {% endif %}
+        <form method="POST" class="space-y-5">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}"/>
+          <div>
+            <label class="block font-label-md text-on-surface mb-2 text-sm">Email</label>
+            <input type="email" name="email" required placeholder="jean@exemple.com" autofocus
+                   class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+          </div>
+          <div>
+            <label class="block font-label-md text-on-surface mb-2 text-sm">Mot de passe</label>
+            <input type="password" name="password" required
+                   class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
+          </div>
+          <button type="submit" class="w-full bg-primary text-on-primary font-bold py-4 rounded-full hover:opacity-90 active:scale-95 transition-all">
+            Se connecter
+          </button>
+        </form>
+        <p class="text-center text-sm text-on-surface-variant mt-6">
+          Pas encore de compte ? <a href="{% url 'register' %}" class="text-secondary font-bold">Inscrivez-vous gratuitement</a>
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/particles.js"></script>
+<script>
+(function() {
+  var canvas = document.getElementById('auth-particles');
+  if (canvas) {
+    createParticleSystem(canvas, {
+      count: 45,
+      mouseRepel: true,
+      maxRepelDist: 120,
+      speedMultiplier: 0.8,
+      sizeRange: [1.5, 7],
+      colors: ['rgba(159,247,0,', 'rgba(255,255,255,', 'rgba(100,200,120,'],
+      shapes: ['cross', 'dot', 'circle', 'star'],
+    });
+  }
+})();
+</script>
+{% endblock %}

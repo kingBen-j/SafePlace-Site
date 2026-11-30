@@ -2,36 +2,37 @@
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.core.mail import send_mail
+from django.core.cache import cache
 from django.conf import settings
 from django.utils.text import slugify
-from django.contrib.auth import get_user_model, login
-from django.db import OperationalError, ProgrammingError
+from django.contrib.auth import get_user_model, login, logout, authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import OperationalError, ProgrammingError, IntegrityError
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
 import logging
 import os
 import json
 
-from .models import Episode, LiveStream, Category, Subscription, ContactMessage, Comment, Event
+from .models import Episode, LiveStream, Category, Subscription, ContactMessage, Comment, Event, Like
 from .auth import owner_required, subscriber_required
 
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
 
-from django.http import Http404, HttpResponse
-import mimetypes
-from urllib.parse import urlparse
-
 
 
 def home(request):
     try:
-        published = Episode.objects.filter(is_published=True)
+        published = Episode.objects.select_related('category').filter(is_published=True)
         latest_episodes = list(published.filter(episode_type='podcast')[:6])
         latest_videos = list(published.filter(episode_type='video')[:4])
         live_streams = list(LiveStream.objects.filter(status='live')[:4])
         featured = published.first()
         categories = list(Category.objects.all())
-        category_ids_by_slug = {slugify(cat.name): str(cat.id) for cat in categories}
+        category_ids_by_slug = {slugify(cat.name).replace('-', '_'): str(cat.id) for cat in categories}
     except (OperationalError, ProgrammingError) as e:
         logger.error('home: DB error: %s', e)
         latest_episodes = []
@@ -52,7 +53,9 @@ def home(request):
 
 
 def podcasts(request):
-    episodes = Episode.objects.filter(is_published=True, episode_type='podcast')
+    # select_related('category') : la liste + les cartes affichent episode.category.name/icon
+    # pour chaque ligne -- sans lui, chaque épisode déclenche sa propre requête (N+1).
+    episodes = Episode.objects.select_related('category').filter(is_published=True, episode_type='podcast')
     categories = Category.objects.filter(for_type__in=['podcast', 'all'])
     selected_cat = request.GET.get('categorie')
     if selected_cat:
@@ -70,7 +73,7 @@ def podcasts(request):
 
 
 def videos(request):
-    episodes = Episode.objects.filter(is_published=True, episode_type='video')
+    episodes = Episode.objects.select_related('category').filter(is_published=True, episode_type='video')
     categories = Category.objects.filter(for_type__in=['video', 'all'])
     selected_cat = request.GET.get('categorie')
     if selected_cat:
@@ -104,6 +107,8 @@ def podcast_detail(request, pk):
         'youtube_embed_url': episode.get_youtube_embed_url(),
         'comments': comments,
         'comment_count': comments.count(),
+        'likes_count': episode.likes.count(),
+        'liked': request.user.is_authenticated and episode.likes.filter(user=request.user).exists(),
     }
     return render(request, 'podcast_detail.html', context)
 
@@ -134,6 +139,8 @@ def video_detail(request, pk):
         'comments': comments,
         'comment_count': comments.count(),
         'has_downloadable': has_downloadable,
+        'likes_count': episode.likes.count(),
+        'liked': request.user.is_authenticated and episode.likes.filter(user=request.user).exists(),
     }
     return render(request, 'video_detail.html', context)
 
@@ -146,24 +153,6 @@ def live(request):
 
 
 @owner_required
-def dashboard(request):
-    """Dashboard accessible uniquement au propriÃ©taire du site"""
-    episodes = Episode.objects.all()[:10]
-    total_episodes = Episode.objects.count()
-    total_views = sum(e.views_count for e in Episode.objects.all())
-    total_subscribers = Subscription.objects.filter(is_active=True).count()
-    recent_subscribers = Subscription.objects.filter(is_active=True).order_by('-created_at')[:5]
-
-    context = {
-        'episodes': episodes,
-        'total_episodes': total_episodes,
-        'total_views': total_views,
-        'total_subscribers': total_subscribers,
-        'recent_subscribers': recent_subscribers,
-    }
-    return render(request, 'dashboard.html', context)
-
-
 @owner_required
 def publish_episode(request):
     """CrÃ©er ou Ã©diter un Ã©pisode"""
@@ -272,9 +261,164 @@ def _parse_bool(value):
     return str(value).lower() in ('true', '1', 'yes', 'on', 'checked')
 
 
+MAX_PHOTO_SIZE = 5 * 1024 * 1024  # 5 Mo
+ALLOWED_PHOTO_TYPES = ('image/jpeg', 'image/png', 'image/webp', 'image/gif')
+
+
+def _validate_photo(photo):
+    # Le Content-Type est fourni par le client et n'est qu'un premier filtre :
+    # on vérifie ensuite les octets réels du fichier (Pillow) pour éviter
+    # qu'un fichier arbitraire renommé/mislabellé soit accepté comme image.
+    if photo.size > MAX_PHOTO_SIZE or (photo.content_type or '') not in ALLOWED_PHOTO_TYPES:
+        return False
+    try:
+        from PIL import Image
+        photo.seek(0)
+        with Image.open(photo) as img:
+            img.verify()
+    except Exception:
+        return False
+    finally:
+        photo.seek(0)
+    return True
+
+
+@never_cache
 def register(request):
-    # Public registration has been disabled.
-    return redirect('home')
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    error_message = None
+    if request.method == 'POST':
+        first_name = _sanitize_header(request.POST.get('first_name', ''))
+        email = _sanitize_header(request.POST.get('email', '')).lower()
+        password = request.POST.get('password', '')
+        password_confirm = request.POST.get('password_confirm', '')
+
+        if not first_name or not email or not password:
+            error_message = "Veuillez remplir tous les champs obligatoires."
+        elif password != password_confirm:
+            error_message = "Les mots de passe ne correspondent pas."
+        elif User.objects.filter(email__iexact=email).exists():
+            error_message = "Un compte existe déjà avec cet email."
+        else:
+            try:
+                validate_password(password)
+            except ValidationError as e:
+                error_message = " ".join(e.messages)
+
+            if not error_message:
+                try:
+                    user = User.objects.create_user(
+                        username=email,
+                        email=email,
+                        first_name=first_name,
+                        password=password,
+                    )
+                except IntegrityError:
+                    error_message = "Un compte existe déjà avec cet email."
+                else:
+                    Subscription.objects.update_or_create(
+                        email=email,
+                        defaults={
+                            'first_name': first_name,
+                            'is_active': True,
+                        },
+                    )
+                    login(request, user)
+                    return redirect('home')
+
+    return render(request, 'register.html', {'error_message': error_message, 'form_data': request.POST})
+
+
+LOGIN_MAX_ATTEMPTS = 8
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+
+
+def _client_ip(request):
+    # X-Real-IP est fixé par Caddy à partir de sa propre vue de la connexion
+    # entrante (voir Caddyfile: header_up X-Real-IP {remote_host}) et écrase
+    # toute valeur envoyée par le client : il n'est pas falsifiable, contrairement
+    # à X-Forwarded-For qui est une liste que le client peut préremplir pour
+    # obtenir une IP différente à chaque requête et contourner le verrouillage
+    # anti-bruteforce basé sur l'IP.
+    real_ip = request.META.get('HTTP_X_REAL_IP')
+    if real_ip:
+        return real_ip.strip()
+    return request.META.get('REMOTE_ADDR', 'unknown')
+
+
+@never_cache
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    error = None
+    if request.method == 'POST':
+        cache_key = f'login_attempts:{_client_ip(request)}'
+        attempts = cache.get(cache_key, 0)
+        if attempts >= LOGIN_MAX_ATTEMPTS:
+            error = "Trop de tentatives. Réessayez dans quelques minutes."
+            return render(request, 'login.html', {'error': error, 'next': request.GET.get('next', '')})
+
+        email = _sanitize_header(request.POST.get('email', '')).lower()
+        password = request.POST.get('password', '')
+        user = authenticate(request, username=email, password=password)
+        if user is not None:
+            cache.delete(cache_key)
+            login(request, user)
+            next_url = request.POST.get('next') or request.GET.get('next')
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                return redirect(next_url)
+            return redirect('home')
+        cache.set(cache_key, attempts + 1, LOGIN_LOCKOUT_SECONDS)
+        error = "Email ou mot de passe incorrect."
+
+    return render(request, 'login.html', {'error': error, 'next': request.GET.get('next', '')})
+
+
+@never_cache
+def logout_view(request):
+    logout(request)
+    response = redirect('home')
+    # Purge le cache/stockage du navigateur pour cette origine afin qu'aucune
+    # page ou requête mise en cache ne puisse encore refléter l'état connecté.
+    response['Clear-Site-Data'] = '"cache", "cookies", "storage"'
+    return response
+
+
+@never_cache
+def account(request):
+    if not request.user.is_authenticated:
+        return redirect('login')
+
+    sub, _ = Subscription.objects.get_or_create(
+        email=request.user.email,
+        defaults={
+            'first_name': request.user.first_name,
+            'last_name': request.user.last_name,
+        },
+    )
+
+    saved = False
+    error = None
+    if request.method == 'POST':
+        photo = request.FILES.get('photo')
+        if photo and not _validate_photo(photo):
+            error = "La photo doit être une image (JPEG/PNG/WEBP) de moins de 5 Mo."
+        else:
+            sub.notify_podcasts = _parse_bool(request.POST.get('notify_podcasts'))
+            sub.notify_live = _parse_bool(request.POST.get('notify_live'))
+            sub.notify_videos = _parse_bool(request.POST.get('notify_videos'))
+            sub.is_active = True
+            if photo:
+                sub.photo = photo
+            sub.save()
+            saved = True
+
+    return render(request, 'account.html', {'subscription': sub, 'saved': saved, 'error': error})
 
 
 def about(request):
@@ -294,9 +438,14 @@ def contact(request):
 
     if request.method == 'POST':
         try:
-            first_name   = _sanitize_header(request.POST.get('first_name', ''))
-            last_name    = _sanitize_header(request.POST.get('last_name', ''))
-            email        = _sanitize_header(request.POST.get('email', ''))
+            if request.user.is_authenticated:
+                first_name = request.user.first_name
+                last_name = request.user.last_name
+                email = request.user.email
+            else:
+                first_name = _sanitize_header(request.POST.get('first_name', ''))
+                last_name  = _sanitize_header(request.POST.get('last_name', ''))
+                email      = _sanitize_header(request.POST.get('email', ''))
             subject      = _sanitize_header(request.POST.get('subject', 'Question générale'))
             message_text = request.POST.get('message', '')[:5000]
 
@@ -372,18 +521,11 @@ def download_episode(request, pk):
         detail_url = 'video_detail' if episode.episode_type == 'video' else 'podcast_detail'
         return redirect(detail_url, pk=episode.pk)
 
-    parsed = urlparse(source_url)
-    filename = parsed.path.split('/')[-1] or ''
-    if not filename:
-        filename = f"{episode.title}.mp3" if episode.episode_type == 'podcast' else f"{episode.title}.mp4"
-
-    content_type, _ = mimetypes.guess_type(filename)
-    resp = HttpResponse(status=302)
-    if content_type:
-        resp['Content-Type'] = content_type
-    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
-    resp['Location'] = source_url
-    return resp
+    # Redirection simple : les en-têtes Content-Type/Content-Disposition posés
+    # ici ne s'appliqueraient qu'à cette réponse 302, jamais à la requête que
+    # le navigateur refait ensuite vers source_url — impossible de forcer un
+    # téléchargement "joli nom de fichier" sans proxyfier le fichier distant.
+    return redirect(source_url)
 
 
 def loading(request):
@@ -400,21 +542,25 @@ def studio_live(request):
 
 @require_http_methods(['POST'])
 def add_comment(request, pk):
-    """Ajouter un commentaire Ã  un Ã©pisode (podcast ou vidÃ©o)."""
+    """Ajouter un commentaire a un episode (podcast ou video). Necessite d'etre connecte."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'error': 'Connectez-vous pour commenter.'}, status=401)
+
     episode = get_object_or_404(Episode, pk=pk, is_published=True)
 
-    author_name = (request.POST.get('author_name') or '').strip()
-    author_email = (request.POST.get('author_email') or '').strip()
+    author_name = request.user.get_full_name() or request.user.username
+    author_email = request.user.email
     content = (request.POST.get('content') or '').strip()
 
-    if not author_name or not content:
-        return JsonResponse({'success': False, 'error': 'Le nom et le commentaire sont obligatoires.'}, status=400)
+    if not content:
+        return JsonResponse({'success': False, 'error': 'Le commentaire est obligatoire.'}, status=400)
 
     if len(content) > 2000:
-        return JsonResponse({'success': False, 'error': 'Le commentaire ne peut pas dÃ©passer 2000 caractÃ¨res.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'Le commentaire ne peut pas depasser 2000 caracteres.'}, status=400)
 
     comment = Comment.objects.create(
         episode=episode,
+        user=request.user,
         author_name=author_name,
         author_email=author_email,
         content=content,
@@ -429,6 +575,27 @@ def add_comment(request, pk):
             'created_at': comment.created_at.strftime('%d %B %Y'),
         }
     }, status=201)
+
+
+@require_http_methods(['POST'])
+def toggle_like(request, pk):
+    """Aimer / ne plus aimer un épisode. Nécessite d'être connecté."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'error': 'Connectez-vous pour aimer ce contenu.'}, status=401)
+
+    episode = get_object_or_404(Episode, pk=pk, is_published=True)
+    like, created = Like.objects.get_or_create(user=request.user, episode=episode)
+    if not created:
+        like.delete()
+        liked = False
+    else:
+        liked = True
+
+    return JsonResponse({
+        'success': True,
+        'liked': liked,
+        'likes_count': episode.likes.count(),
+    })
 
 
 def evenements(request):

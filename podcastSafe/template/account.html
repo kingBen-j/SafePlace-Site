@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Mon compte — The SafePlace by K{% endblock %}
+{% block content %}
+<main class="max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-10">
+  <div class="max-w-md mx-auto">
+    <div class="mb-8 text-center">
+      <h1 class="font-display-lg text-primary text-3xl md:text-4xl mb-3">Mon compte</h1>
+      <p class="text-on-surface-variant text-body-lg">Bonjour {{ user.first_name|default:user.username }}, gérez vos notifications.</p>
+    </div>
+
+    <div class="bg-surface-container-lowest p-8 rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+      {% if saved %}
+      <div class="mb-5 px-4 py-3 rounded-xl bg-secondary-container text-primary text-sm font-medium">Préférences enregistrées !</div>
+      {% endif %}
+      {% if error %}
+      <div class="mb-5 px-4 py-3 rounded-xl bg-red-50 text-red-700 text-sm font-medium">{{ error }}</div>
+      {% endif %}
+      <form method="POST" enctype="multipart/form-data" class="space-y-5">
+        {% csrf_token %}
+
+        <div>
+          <label class="block font-label-md text-on-surface mb-2 text-sm">Photo de profil</label>
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-full overflow-hidden bg-surface-container-low border border-outline-variant flex items-center justify-center shrink-0">
+              {% if subscription.get_photo_url %}
+              <img id="photo-preview" src="{{ subscription.get_photo_url }}" class="w-full h-full object-cover" alt="Photo de profil"/>
+              {% else %}
+              <span class="material-symbols-outlined text-on-surface-variant" id="photo-preview-icon">person</span>
+              <img id="photo-preview" class="w-full h-full object-cover hidden" alt="Aperçu"/>
+              {% endif %}
+            </div>
+            <label class="flex-1 cursor-pointer">
+              <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-sm font-bold text-primary hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-[18px]">photo_camera</span>
+                Changer la photo
+              </span>
+              <input type="file" name="photo" id="photo-input" accept="image/*" class="hidden"/>
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 px-4 py-3 border border-outline-variant rounded-xl cursor-pointer">
+            <input type="checkbox" name="notify_podcasts" {% if subscription.notify_podcasts %}checked{% endif %} class="w-5 h-5 accent-secondary"/>
+            <span class="material-symbols-outlined text-primary">headphones</span>
+            <span class="font-body-md">Nouveaux podcasts</span>
+          </label>
+          <label class="flex items-center gap-3 px-4 py-3 border border-outline-variant rounded-xl cursor-pointer">
+            <input type="checkbox" name="notify_live" {% if subscription.notify_live %}checked{% endif %} class="w-5 h-5 accent-secondary"/>
+            <span class="material-symbols-outlined text-primary">sensors</span>
+            <span class="font-body-md">Émissions Live</span>
+          </label>
+          <label class="flex items-center gap-3 px-4 py-3 border border-outline-variant rounded-xl cursor-pointer">
+            <input type="checkbox" name="notify_videos" {% if subscription.notify_videos %}checked{% endif %} class="w-5 h-5 accent-secondary"/>
+            <span class="material-symbols-outlined text-primary">smart_display</span>
+            <span class="font-body-md">Nouvelles vidéos</span>
+          </label>
+        </div>
+        <button type="submit" class="w-full bg-primary text-on-primary font-bold py-4 rounded-full hover:opacity-90 active:scale-95 transition-all">
+          Enregistrer mes préférences
+        </button>
+      </form>
+      <a href="{% url 'logout' %}" class="block text-center text-sm text-on-surface-variant mt-6 hover:text-secondary">Se déconnecter</a>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var input = document.getElementById('photo-input');
+  var preview = document.getElementById('photo-preview');
+  var icon = document.getElementById('photo-preview-icon');
+  if (!input) return;
+  input.addEventListener('change', function() {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      preview.src = e.target.result;
+      preview.classList.remove('hidden');
+      if (icon) icon.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+  });
+})();
+</script>
+{% endblock %}

@@ -12,6 +12,7 @@ import logging
 import os
 import shutil
 import threading
+import hmac
 
 import subprocess
 import signal
@@ -122,6 +123,18 @@ def _validate_rtmp_url(url: str) -> bool:
     """Vérifie qu'une URL RTMP est bien formée et sans injection shell."""
     return bool(_RTMP_RE.match(url.strip())) if url and url.strip() else True  # vide = OK
 
+def _normaliser_youtube_rtmp(url: str) -> str:
+    """
+    Le port RTMP standard (1935, hôte a.rtmp.youtube.com) est bloqué en IPv4
+    depuis ce serveur : on force systématiquement la variante RTMPS de YouTube
+    (a.rtmps.youtube.com, port 443) quelle que soit la façon dont l'URL est saisie,
+    pour éviter un flux qui se coupe après quelques secondes (host/scheme corrects
+    mais dépareillés, ou copie de l'ancienne URL non chiffrée).
+    """
+    if not url:
+        return url
+    return _re.sub(r'^rtmps?://a\.rtmp\.youtube\.com', 'rtmps://a.rtmps.youtube.com', url.strip())
+
 def _mask_rtmp(url: str) -> str:
     """Retourne une version masquée pour affichage (jamais la vraie clé)."""
     if not url:
@@ -142,7 +155,7 @@ class IsDashboardOrAdmin(BasePermission):
         api_key = (request.META.get('HTTP_X_API_KEY') or '').strip()
         expected_key = getattr(settings, 'DASHBOARD_API_KEY', None) or ''
         # Clé API : longueur minimale 16 + correspondance exacte
-        if len(api_key) >= 16 and len(expected_key) >= 16 and api_key == expected_key:
+        if len(api_key) >= 16 and len(expected_key) >= 16 and hmac.compare_digest(api_key, expected_key):
             return True
         # Session Django : staff ou superuser uniquement
         return bool(
@@ -996,6 +1009,8 @@ def multistream_config(request):
             if new_val == '__clear__':
                 setattr(cfg, field, '')
             elif new_val:
+                if field == 'youtube_rtmp':
+                    new_val = _normaliser_youtube_rtmp(new_val)
                 if not _validate_rtmp_url(new_val):
                     return Response(
                         {'error': f'URL RTMP invalide pour {field} (doit commencer par rtmp:// ou rtmps://)'},

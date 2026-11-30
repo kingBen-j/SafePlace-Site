@@ -1,17 +1,47 @@
 {% extends 'base.html' %}
 {% block title %}Contact — The SafePlace by K{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-bg-wrap {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #00150f 0%, #00261b 45%, #0b3d2e 100%);
+}
+.auth-bg-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.5;
+  z-index: 1;
+  pointer-events: none;
+}
+#auth-particles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.auth-glow { position: absolute; border-radius: 50%; z-index: 1; pointer-events: none; filter: blur(10px); }
+.auth-glow-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(159,247,0,0.14) 0%, transparent 70%); top: -140px; right: -80px; animation: authGlowDrift 12s ease-in-out infinite; }
+.auth-glow-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(20,80,61,0.6) 0%, transparent 70%); bottom: -120px; left: -60px; animation: authGlowDrift 16s ease-in-out 4s infinite reverse; }
+@keyframes authGlowDrift { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-20px,15px) scale(1.08); } }
+.auth-content { position: relative; z-index: 2; }
+</style>
+{% endblock %}
+
 {% block content %}
-<main class="max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-10">
+<div class="auth-bg-wrap">
+  <canvas id="auth-particles" aria-hidden="true"></canvas>
+  <div class="auth-glow auth-glow-1" aria-hidden="true"></div>
+  <div class="auth-glow auth-glow-2" aria-hidden="true"></div>
+
+<main class="auth-content max-w-container-max-width mx-auto px-4 md:px-margin-desktop py-16">
 
   <div class="mb-10 text-center">
-    <h1 class="font-display-lg text-primary text-3xl md:text-5xl mb-3">Nous Contacter</h1>
-    <p class="text-on-surface-variant text-body-lg">Une question, un témoignage, une demande de prière ? Écrivez-nous.</p>
+    <h1 class="font-display-lg text-3xl md:text-5xl mb-3 text-white">Nous Contacter</h1>
+    <p class="text-white/60 text-body-lg">Une question, un témoignage, une demande de prière ? Écrivez-nous.</p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter max-w-5xl mx-auto">
 
     <!-- Formulaire -->
-    <div class="bg-surface-container-lowest p-8 rounded-[24px] border border-outline-variant shadow-[0px_4px_20px_rgba(11,61,46,0.05)]">
+    <div class="bg-surface-container-lowest p-8 rounded-[24px] shadow-[0px_20px_60px_rgba(0,0,0,0.35)]">
 
       {% if success %}
       <div class="text-center py-8">
@@ -26,6 +56,12 @@
       <h3 class="font-headline-md text-primary mb-6 text-xl">Envoyez-nous un message</h3>
       <form method="POST" class="space-y-5">
         {% csrf_token %}
+        {% if user.is_authenticated %}
+        <div class="flex items-center gap-3 bg-surface-container-low rounded-xl px-4 py-3 text-sm text-on-surface-variant">
+          <span class="material-symbols-outlined text-secondary">verified_user</span>
+          Connecté en tant que <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.email }})
+        </div>
+        {% else %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block font-label-md text-on-surface mb-2 text-sm">Prénom *</label>
@@ -43,6 +79,7 @@
           <input type="email" name="email" required placeholder="jean@exemple.com"
                  class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md"/>
         </div>
+        {% endif %}
         <div>
           <label class="block font-label-md text-on-surface mb-2 text-sm">Sujet</label>
           <select name="subject" class="w-full px-4 py-3 border border-outline-variant rounded-xl focus:ring-2 focus:ring-secondary/30 outline-none bg-surface-container-low font-body-md">
@@ -75,21 +112,17 @@
           <h3 class="font-headline-md text-xl mb-6">The SafePlace by K</h3>
           <div class="space-y-4">
             <div class="flex items-center gap-3">
-              <span class="material-symbols-outlined text-secondary-fixed" style="font-variation-settings:'FILL' 1">mail</span>
-              <span class="text-white/80">contact@thesafeplace.fr</span>
-            </div>
-            <div class="flex items-center gap-3">
               <span class="material-symbols-outlined text-secondary-fixed" style="font-variation-settings:'FILL' 1">language</span>
-              <span class="text-white/80">www.thesafeplace.fr</span>
+              <span class="text-white/80">www.thesafeplace.tech</span>
             </div>
           </div>
           <div class="mt-8 pt-6 border-t border-white/20">
             <p class="text-white/60 text-sm mb-4">Suivez-nous</p>
             <div class="flex gap-3">
-              <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">YT</a>
-              <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">FB</a>
-              <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">IG</a>
-              <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">TK</a>
+              <a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="YouTube" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">YT</a>
+              <a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">FB</a>
+              <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">IG</a>
+              <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="TikTok" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all font-bold text-white text-xs">TK</a>
             </div>
           </div>
         </div>
@@ -103,4 +136,25 @@
     </div>
   </div>
 </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/particles.js"></script>
+<script>
+(function() {
+  var canvas = document.getElementById('auth-particles');
+  if (canvas) {
+    createParticleSystem(canvas, {
+      count: 55,
+      mouseRepel: true,
+      maxRepelDist: 120,
+      speedMultiplier: 0.8,
+      sizeRange: [1.5, 7],
+      colors: ['rgba(159,247,0,', 'rgba(255,255,255,', 'rgba(100,200,120,'],
+      shapes: ['cross', 'dot', 'circle', 'star'],
+    });
+  }
+})();
+</script>
 {% endblock %}

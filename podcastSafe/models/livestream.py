@@ -11,7 +11,6 @@ class LiveStream(models.Model):
         ('facebook', 'Facebook'),
         ('tiktok', 'TikTok'),
         ('instagram', 'Instagram'),
-        ('spotify', 'Spotify'),
     ]
     STATUS_CHOICES = [
         ('live', 'En Direct'),

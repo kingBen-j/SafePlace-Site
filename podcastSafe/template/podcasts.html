@@ -170,7 +170,11 @@
         <a href="?categorie={{ cat.id }}"
            class="cat-tile {% if selected_cat == cat.id|stringformat:'s' %}active{% endif %}"
            style="background:{{ cat.color }}">
+          {% if cat.image %}
+          <div class="cat-tile-bg" style="background: linear-gradient(135deg, color-mix(in srgb, {{ cat.color }} 70%, transparent), color-mix(in srgb, {{ cat.color }} 55%, black) 80%), url('{{ cat.image.url }}') center/cover no-repeat;"></div>
+          {% else %}
           <div class="cat-tile-bg" style="background: linear-gradient(135deg, {{ cat.color }}, color-mix(in srgb, {{ cat.color }} 60%, black));"></div>
+          {% endif %}
           <span class="material-symbols-outlined cat-tile-icon">{{ cat.icon }}</span>
           <div class="cat-tile-gradient"></div>
           <div class="cat-tile-label">

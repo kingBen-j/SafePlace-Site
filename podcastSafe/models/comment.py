@@ -1,9 +1,14 @@
+from django.conf import settings
 from django.db import models
 from .episode import Episode
 
 
 class Comment(models.Model):
     episode = models.ForeignKey(Episode, on_delete=models.CASCADE, related_name='comments')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comments',
+        null=True, verbose_name="Utilisateur",
+    )
     author_name = models.CharField(max_length=100, verbose_name="Nom")
     author_email = models.EmailField(blank=True, verbose_name="Email (optionnel)")
     content = models.TextField(verbose_name="Commentaire")

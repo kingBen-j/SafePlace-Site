@@ -1,0 +1,14 @@
+# Fichier d'override pour le développement local :
+# docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# (utilisé par `make dev` — ne touche pas au déploiement de production)
+
+services:
+  web:
+    environment:
+      DEBUG: "True"
+      PYTHONUNBUFFERED: "1"
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"

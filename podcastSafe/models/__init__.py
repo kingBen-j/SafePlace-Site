@@ -9,6 +9,7 @@ from .contact_message import ContactMessage
 from .comment import Comment
 from .multistream import MultiStreamConfig
 from .event import Event
+from .like import Like
 
 __all__ = [
     'Category',
@@ -19,4 +20,5 @@ __all__ = [
     'Comment',
     'MultiStreamConfig',
     'Event',
+    'Like',
 ]

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hors ligne — The SafePlace by K</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    background: radial-gradient(1000px 620px at 88% -12%, rgba(159,247,0,0.12), transparent 62%), #00261b;
+    color: #f9f9f7;
+  }
+  .sp-offline {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+  .sp-offline img { height: 56px; margin-bottom: 28px; opacity: 0.95; }
+  .sp-offline h1 { font-size: 1.4rem; margin: 0 0 10px; }
+  .sp-offline p { max-width: 380px; color: rgba(249,249,247,0.75); line-height: 1.6; margin: 0 0 28px; }
+  .sp-offline button {
+    background: #9ff700;
+    color: #00261b;
+    border: none;
+    font-weight: 800;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .sp-offline button:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+  <div class="sp-offline">
+    <img src="/static/img/logo-sm.png" alt="The SafePlace by K"/>
+    <h1>Pas de connexion internet</h1>
+    <p>Cette page n'a pas pu être chargée car vous êtes hors ligne. Reconnectez-vous pour continuer à profiter des podcasts, vidéos et lives.</p>
+    <button onclick="location.reload()">Réessayer</button>
+  </div>
+</body>
+</html>

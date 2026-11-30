@@ -227,6 +227,13 @@
         </div>
       </div>
       <div class="action-bar">
+        <button type="button" id="like-btn"
+                class="bg-surface-container-high text-primary font-bold px-5 py-2.5 rounded-full hover:bg-surface-container-highest transition-colors flex items-center gap-2 text-sm active:scale-95"
+                data-episode-id="{{ episode.pk }}"
+                style="{% if liked %}background:#ff4455;color:#fff{% endif %}">
+          <span class="material-symbols-outlined text-[17px]" id="like-icon" style="font-variation-settings:'FILL' {% if liked %}1{% else %}0{% endif %}">favorite</span>
+          <span id="like-count">{{ likes_count }}</span>
+        </button>
         {% if episode.get_audio_url %}
         <button type="button"
                 class="bg-secondary-container text-on-secondary-container font-bold px-5 py-2.5 rounded-full hover:opacity-90 transition-all flex items-center gap-2 text-sm js-play-btn active:scale-95"
@@ -411,6 +418,11 @@
       <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-4" style="background:rgba(159,247,0,0.15)">
         <span class="material-symbols-outlined text-2xl" style="color:#9ff700;font-variation-settings:'FILL' 1">volunteer_activism</span>
       </div>
+      <h4 class="font-bold text-lg mb-2">Soutenez la mission</h4>
+      <p class="text-sm text-on-primary/70 mb-5">Votre don aide à produire plus de contenus qui édifient la foi.</p>
+      <a href="{% url 'don' %}" class="inline-flex items-center gap-2 font-bold px-5 py-2.5 rounded-full text-sm transition-all hover:opacity-90 active:scale-95" style="background:#9ff700;color:#00261b">
+        Faire un don <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </a>
     </div>
 
   </aside>
@@ -514,14 +526,18 @@
         // Injecter le nouveau commentaire en haut de la liste
         if (noMsg) noMsg.remove();
         var c = data.comment;
-        var initial = c.author_name.charAt(0).toUpperCase();
+        var escapeHtml = function(s) {
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        };
+        var safeName = escapeHtml(c.author_name);
+        var initial = escapeHtml(c.author_name.charAt(0).toUpperCase());
         var card = document.createElement('div');
         card.className = 'bg-surface-container-low rounded-2xl p-5 flex gap-4';
         card.innerHTML =
           '<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-base shrink-0">' + initial + '</div>' +
           '<div class="flex-1 min-w-0">' +
             '<div class="flex items-center gap-2 flex-wrap mb-1">' +
-              '<span class="font-bold text-primary text-sm">' + c.author_name + '</span>' +
+              '<span class="font-bold text-primary text-sm">' + safeName + '</span>' +
               '<span class="text-on-surface-variant text-xs">' + c.created_at + '</span>' +
             '</div>' +
             '<p class="text-on-surface text-sm leading-relaxed whitespace-pre-line">' + c.content.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</p>' +
@@ -546,6 +562,40 @@
     .finally(function() {
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]" style="font-variation-settings:\'FILL\' 1">send</span> Publier le commentaire';
+    });
+  });
+})();
+
+(function() {
+  var btn = document.getElementById('like-btn');
+  if (!btn) return;
+  function getCookie(name) {
+    var value = "; " + document.cookie;
+    var parts = value.split('; ' + name + '=');
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+  }
+  btn.addEventListener('click', function() {
+    fetch('/episodes/' + btn.dataset.episodeId + '/like/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    })
+    .then(function(r) {
+      if (r.status === 401) { window.location.href = '{% url "login" %}?next={{ request.path|urlencode }}'; return null; }
+      return r.json();
+    })
+    .then(function(data) {
+      if (!data) return;
+      var icon = document.getElementById('like-icon');
+      var count = document.getElementById('like-count');
+      count.textContent = data.likes_count;
+      if (data.liked) {
+        btn.style.background = '#ff4455'; btn.style.color = '#fff';
+        icon.style.setProperty('font-variation-settings', "'FILL' 1");
+      } else {
+        btn.style.background = ''; btn.style.color = '';
+        icon.style.setProperty('font-variation-settings', "'FILL' 0");
+      }
     });
   });
 })();

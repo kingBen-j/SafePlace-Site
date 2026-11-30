@@ -9,11 +9,15 @@ urlpatterns = [
     path('podcasts/<int:pk>/', views.podcast_detail, name='podcast_detail'),
     path('episodes/<int:pk>/download/', views.download_episode, name='episode_download'),
     path('episodes/<int:pk>/comment/', views.add_comment, name='episode_comment'),
+    path('episodes/<int:pk>/like/', views.toggle_like, name='episode_like'),
     path('live/', views.live, name='live'),
     path('publish/', views.publish_episode, name='publish_episode'),
     path('manage-live-streams/', views.manage_live_streams, name='manage_live_streams'),
 
-    # Public registration disabled
+    path('inscription/', views.register, name='register'),
+    path('connexion/', views.login_view, name='login'),
+    path('deconnexion/', views.logout_view, name='logout'),
+    path('mon-compte/', views.account, name='account'),
     path('apropos/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
     path('access-denied/', views.access_denied, name='access_denied'),

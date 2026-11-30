@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "The SafePlace by K",
+  "short_name": "SafePlace",
+  "description": "Votre refuge de foi et d'inspirations chrétiennes : podcasts, vidéos, lives et événements.",
+  "lang": "fr",
+  "icons": [
+    { "src": "/static/img/favicon/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/favicon/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/favicon/favicon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/img/favicon/favicon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "theme_color": "#00261b",
+  "background_color": "#00261b",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/"
+}

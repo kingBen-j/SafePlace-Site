@@ -13,6 +13,7 @@
     0%,100% { transform: translateY(0) rotate(0deg); opacity:0.15; }
     50% { transform: translateY(-20px) rotate(5deg); opacity:0.4; }
   }
+  @keyframes crossFloat { 0%{transform:scaleY(0.4);opacity:0.5} 100%{transform:scaleY(1);opacity:1} }
   @keyframes progressAnim { 0%{width:0%} 100%{width:100%} }
   @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
   .icon-float { animation: iconFloat 4s ease-in-out infinite; }
@@ -59,7 +60,7 @@
   <!-- Barres d'onde animées -->
   <div class="flex items-end gap-1 h-8">
     {% for i in "12345678" %}
-    <div class="w-1.5 rounded-full" style="background:#9ff700;animation:crossFloat {{ forloop.counter|add:1 }}00ms ease-in-out infinite alternate;height:{{ forloop.counter|add:5 }}px"></div>
+    <div class="w-1.5 rounded-full" style="background:#9ff700;transform-origin:bottom;animation:crossFloat {{ forloop.counter|add:1 }}00ms ease-in-out infinite alternate;height:{{ forloop.counter|add:5 }}px"></div>
     {% endfor %}
   </div>
 

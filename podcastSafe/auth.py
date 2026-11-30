@@ -19,7 +19,7 @@ def subscriber_required(view_func):
     @wraps(view_func)
     def wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect('admin:login')
+            return redirect('login')
 
         email = (getattr(request.user, 'email', None) or '').strip()
         if not email:

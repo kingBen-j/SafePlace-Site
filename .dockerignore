@@ -1,0 +1,48 @@
+# Secrets et fichiers sensibles : ne doivent jamais être gravés dans une
+# couche d'image Docker (COPY . . les inclurait sinon, même après suppression
+# du conteneur — récupérables via `docker history` / les layers exportés).
+.env
+.env.local
+.env.*.local
+ssl/*.pem
+ssl/*.crt
+ssl/*.key
+
+# Volumes montés à l'exécution (docker-compose bind-mount `.:/app`) —
+# inutile de les copier dans l'image au build.
+media/
+backups/
+staticfiles/
+postgres_data/
+redis_data/
+
+# Base de données locale / logs
+db.sqlite3
+db.sqlite3-journal
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Git / IDE / OS
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+
+# Node (dashboard standalone, pas déployé ici)
+node_modules/
+
+# Environnements virtuels
+env/
+venv/
+.venv/

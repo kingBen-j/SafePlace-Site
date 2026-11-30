@@ -1,7 +1,7 @@
 import logging
 
 from celery import shared_task
-from django.core.mail import send_mass_mail, mail_admins
+from django.core.mail import send_mass_mail, mail_admins, send_mail
 from django.core.management import call_command
 from django.utils import timezone
 from datetime import timedelta
@@ -26,21 +26,48 @@ def update_live_stream_status():
 
 
 @shared_task
-def send_new_episode_notifications():
+def notify_subscribers_new_episode(episode_id):
     """
-    Envoyer une notification pour les nouveaux épisodes
+    Envoie un email à chaque abonné actif (préférence podcast/vidéo) quand
+    un nouvel épisode est publié.
     """
-    today = timezone.now().date()
-    today_episodes = Episode.objects.filter(
-        is_published=True,
-        created_at__date=today
-    )
+    from django.conf import settings
+    from django.urls import reverse
+    from .models import Subscription
 
-    if not today_episodes.exists():
-        return "No new episodes today"
+    try:
+        episode = Episode.objects.get(pk=episode_id, is_published=True)
+    except Episode.DoesNotExist:
+        return "Episode not found or unpublished"
 
-    # TODO: implémenter l'envoi d'emails aux abonnés si nécessaire.
-    return f"Notifications planned for {today_episodes.count()} episodes"
+    pref_field = 'notify_podcasts' if episode.episode_type == 'podcast' else 'notify_videos'
+    subscribers = Subscription.objects.filter(is_active=True, **{pref_field: True})
+
+    if not subscribers.exists():
+        return "No subscribers to notify"
+
+    url_name = 'podcast_detail' if episode.episode_type == 'podcast' else 'video_detail'
+    site_url = settings.SITE_URL.rstrip('/')
+    episode_url = f"{site_url}{reverse(url_name, args=[episode.pk])}"
+    kind = "podcast" if episode.episode_type == 'podcast' else "vidéo"
+
+    subject = f"Nouveau {kind} : {episode.title}"
+    sent = 0
+    for sub in subscribers:
+        message = (
+            f"Bonjour {sub.first_name},\n\n"
+            f"Un nouveau {kind} vient d'être publié sur The SafePlace by K :\n\n"
+            f"{episode.title}\n{episode.description[:200]}\n\n"
+            f"Écoutez/regardez-le ici : {episode_url}\n\n"
+            f"— The SafePlace by K"
+        )
+        try:
+            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [sub.email], fail_silently=True)
+            sent += 1
+        except Exception as exc:
+            logger.warning("Échec envoi notification à %s: %s", sub.email, exc)
+
+    return f"Notified {sent} subscriber(s) for episode {episode_id}"
 
 
 @shared_task

@@ -1,10 +1,24 @@
 from django.contrib import admin
-from .models import Episode, Category, LiveStream, Comment, Event
+from .models import Episode, Category, LiveStream, Comment, Event, Like, Subscription, ContactMessage, MultiStreamConfig
 
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ['name', 'icon']
+
+
+@admin.register(Subscription)
+class SubscriptionAdmin(admin.ModelAdmin):
+    list_display = ['email', 'first_name', 'last_name', 'notify_podcasts', 'notify_live', 'notify_videos', 'is_active', 'created_at']
+    list_filter = ['is_active', 'notify_podcasts', 'notify_live', 'notify_videos']
+    search_fields = ['email', 'first_name', 'last_name']
+
+
+@admin.register(Like)
+class LikeAdmin(admin.ModelAdmin):
+    list_display = ['user', 'episode', 'created_at']
+    list_filter = ['episode__episode_type']
+    search_fields = ['user__username', 'user__email', 'episode__title']
 
 
 @admin.register(Episode)
@@ -30,6 +44,23 @@ class CommentAdmin(admin.ModelAdmin):
     list_editable = ['is_approved']
     readonly_fields = ['created_at']
     date_hierarchy = 'created_at'
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ['subject', 'name', 'email', 'priority', 'is_read', 'created_at']
+    list_filter = ['priority', 'is_read']
+    search_fields = ['name', 'email', 'subject', 'message']
+    list_editable = ['is_read']
+    readonly_fields = ['created_at']
+    date_hierarchy = 'created_at'
+
+
+@admin.register(MultiStreamConfig)
+class MultiStreamConfigAdmin(admin.ModelAdmin):
+    list_display = ['title', 'status', 'video_quality', 'viewers_count', 'started_at']
+    list_filter = ['status', 'video_quality']
+    readonly_fields = ['ffmpeg_pid', 'started_at', 'stopped_at', 'error_message', 'created_at', 'updated_at']
 
 
 @admin.register(Event)

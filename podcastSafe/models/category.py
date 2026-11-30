@@ -15,6 +15,7 @@ class Category(models.Model):
     icon = models.CharField(max_length=50, default='church')
     color = models.CharField(max_length=30, default='#00261b', help_text='Couleur principale hex')
     for_type = models.CharField(max_length=10, choices=TYPE_CHOICES, default='all')
+    image = models.ImageField(upload_to='categories/', blank=True, null=True, help_text='Image de fond illustrant la catégorie')
 
     def __str__(self):
         return self.name

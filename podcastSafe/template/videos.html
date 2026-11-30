@@ -187,7 +187,12 @@
         {% for cat in categories %}
         <a href="?categorie={{ cat.id }}"
            class="cat-tile {% if selected_cat == cat.id|stringformat:'s' %}active{% endif %}"
-           style="background: linear-gradient(135deg, {{ cat.color }}, color-mix(in srgb, {{ cat.color }} 55%, black))">
+           {% if cat.image %}
+           style="background: linear-gradient(135deg, color-mix(in srgb, {{ cat.color }} 70%, transparent), color-mix(in srgb, {{ cat.color }} 55%, black) 80%), url('{{ cat.image.url }}') center/cover no-repeat"
+           {% else %}
+           style="background: linear-gradient(135deg, {{ cat.color }}, color-mix(in srgb, {{ cat.color }} 55%, black))"
+           {% endif %}
+           >
           <span class="material-symbols-outlined cat-tile-icon">{{ cat.icon }}</span>
           <div class="cat-tile-gradient"></div>
           <div class="cat-tile-label">

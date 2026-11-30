@@ -54,10 +54,10 @@ USER django
 
 # Security: Health check to ensure container is running as non-root
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD id -u && id -u | grep -q '^django$' || exit 1
+    CMD id -un | grep -q '^django$' || exit 1
 
 # Exposer le port
 EXPOSE 8000
 
 # Commande de démarrage
-CMD sh -c "python manage.py migrate && gunicorn --bind 0.0.0.0:8000 --workers 4 --timeout 120 Safeplace.wsgi:application"
+CMD sh -c "python manage.py migrate && gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 120 Safeplace.wsgi:application"

@@ -1,3 +1,10 @@
+# Charge DB_NAME/DB_USER (et le reste) depuis .env pour les cibles
+# backup/restore/psql, avec les mêmes valeurs par défaut que docker-compose.yml.
+-include .env
+export
+DB_USER ?= safeplace_user
+DB_NAME ?= safeplace_db
+
 .PHONY: help build up down logs migrate shell createsuperuser clean test
 
 help:
@@ -70,6 +77,7 @@ loaddata:
 
 dumpdata:
 	@echo "[SAVE] Export des données..."
+	@mkdir -p data
 	docker-compose exec web python manage.py dumpdata --indent 2 > data/dump.json
 	@echo "[CHECK] Données exportées dans data/dump.json"
 
@@ -94,7 +102,7 @@ test-coverage:
 backup:
 	@echo "[SAVE] Sauvegarde de la base de données..."
 	@mkdir -p backups
-	docker-compose exec -T db pg_dump -U safeplace_user safeplace_db > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
+	docker-compose exec -T db pg_dump -U $(DB_USER) $(DB_NAME) > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
 	@echo "[CHECK] Sauvegarde effectuée!"
 
 restore:
@@ -102,7 +110,7 @@ restore:
 	@if [ -z "$(BACKUP)" ]; then \
 		echo "[CROSS] Veuillez spécifier le fichier de sauvegarde: make restore BACKUP=backups/backup_file.sql"; \
 	else \
-		docker-compose exec -T db psql -U safeplace_user safeplace_db < $(BACKUP); \
+		docker-compose exec -T db psql -U $(DB_USER) $(DB_NAME) < $(BACKUP); \
 		echo "[CHECK] Restauration effectuée!"; \
 	fi
 
@@ -116,7 +124,7 @@ redis-cli:
 
 psql:
 	@echo "[DB] Accès à PostgreSQL..."
-	docker-compose exec db psql -U safeplace_user -d safeplace_db
+	docker-compose exec db psql -U $(DB_USER) -d $(DB_NAME)
 
 celery-inspect:
 	@echo "[SEARCH] Inspection des tâches Celery..."

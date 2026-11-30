@@ -90,6 +90,10 @@ class MultiStreamConfig(models.Model):
         return [
             ffmpeg_bin, '-y',
             '-f', 'webm', '-i', 'pipe:0',
+            # Mapping explicite requis : avec -f tee + -vf, le mapping automatique
+            # de FFmpeg échoue silencieusement ("Output file does not contain any
+            # stream") sur les versions récentes de FFmpeg.
+            '-map', '0:v:0', '-map', '0:a:0',
             '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
             '-b:v', q['vbr'], '-maxrate', q['vbr'], '-bufsize', str(int(q['vbr'].replace('k', '')) * 2) + 'k',
             '-vf', f"scale={q['res']}",

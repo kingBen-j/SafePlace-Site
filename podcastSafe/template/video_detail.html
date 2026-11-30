@@ -238,6 +238,9 @@
     padding: 1.5rem;
   }
   .sidebar-box h2 { font-size: 1rem; margin-bottom: 1rem; }
+  .detail-meta-list { display: flex; flex-direction: column; gap: 0.7rem; }
+  .detail-meta-list li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: #416900; }
+  .detail-meta-list .material-symbols-outlined { font-size: 18px; color: #9ff700; }
   .similar-item {
     display: flex;
     gap: 0.9rem;
@@ -504,13 +507,17 @@
       if (data.success) {
         if (noMsg) noMsg.remove();
         var c = data.comment;
+        var escapeHtml = function(s) {
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        };
+        var safeName = escapeHtml(c.author_name);
         var card = document.createElement('div');
         card.className = 'bg-surface-container-low rounded-2xl p-5 flex gap-4';
         card.innerHTML =
-          '<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-base shrink-0">' + c.author_name.charAt(0).toUpperCase() + '</div>' +
+          '<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-base shrink-0">' + escapeHtml(c.author_name.charAt(0).toUpperCase()) + '</div>' +
           '<div class="flex-1 min-w-0">' +
             '<div class="flex items-center gap-2 flex-wrap mb-1">' +
-              '<span class="font-bold text-primary text-sm">' + c.author_name + '</span>' +
+              '<span class="font-bold text-primary text-sm">' + safeName + '</span>' +
               '<span class="text-on-surface-variant text-xs">' + c.created_at + '</span>' +
             '</div>' +
             '<p class="text-on-surface text-sm leading-relaxed whitespace-pre-line">' + c.content.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</p>' +
@@ -533,6 +540,40 @@
     .finally(function() {
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]" style="font-variation-settings:\'FILL\' 1">send</span> Publier le commentaire';
+    });
+  });
+})();
+
+(function() {
+  var btn = document.getElementById('like-btn');
+  if (!btn) return;
+  function getCookie(name) {
+    var value = "; " + document.cookie;
+    var parts = value.split('; ' + name + '=');
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+  }
+  btn.addEventListener('click', function() {
+    fetch('/episodes/' + btn.dataset.episodeId + '/like/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    })
+    .then(function(r) {
+      if (r.status === 401) { window.location.href = '{% url "login" %}?next={{ request.path|urlencode }}'; return null; }
+      return r.json();
+    })
+    .then(function(data) {
+      if (!data) return;
+      var icon = document.getElementById('like-icon');
+      var count = document.getElementById('like-count');
+      count.textContent = data.likes_count;
+      if (data.liked) {
+        btn.style.background = '#ff4455'; btn.style.color = '#fff'; btn.style.borderColor = '#ff4455';
+        icon.style.setProperty('font-variation-settings', "'FILL' 1");
+      } else {
+        btn.style.background = ''; btn.style.color = ''; btn.style.borderColor = '';
+        icon.style.setProperty('font-variation-settings', "'FILL' 0");
+      }
     });
   });
 })();
@@ -629,6 +670,11 @@
       <p class="text-on-surface-variant mt-4 max-w-3xl">{{ episode.description }}</p>
 
       <div class="video-actions">
+        <button type="button" id="like-btn" class="btn-secondary js-like-btn" data-episode-id="{{ episode.pk }}" data-liked="{{ liked|yesno:'1,0' }}"
+                style="{% if liked %}background:#ff4455;color:#fff;border-color:#ff4455{% endif %}">
+          <span class="material-symbols-outlined" id="like-icon" style="font-variation-settings:'FILL' {% if liked %}1{% else %}0{% endif %}">favorite</span>
+          <span id="like-count">{{ likes_count }}</span>
+        </button>
         {% if has_downloadable and not youtube_embed_url %}
         <a href="{% url 'episode_download' episode.pk %}" class="btn-primary">Télécharger la vidéo</a>
         {% endif %}
@@ -707,7 +753,12 @@
   <aside class="detail-sidebar">
     <div class="sidebar-box">
       <h2>À propos de cette vidéo</h2>
-      <p>{{ episode.description }}</p>
+      <ul class="detail-meta-list">
+        <li><span class="material-symbols-outlined">person</span>{{ episode.host|default:"The SafePlace by K" }}</li>
+        {% if episode.category %}<li><span class="material-symbols-outlined">sell</span>{{ episode.category.name }}</li>{% endif %}
+        {% if episode.duration %}<li><span class="material-symbols-outlined">schedule</span>{{ episode.duration }}</li>{% endif %}
+        <li><span class="material-symbols-outlined">calendar_month</span>{{ episode.created_at|date:"d F Y" }}</li>
+      </ul>
     </div>
 
     {% if similar_episodes %}

@@ -31,10 +31,8 @@ app.conf.update(
             'task': 'podcastSafe.tasks.update_live_stream_status',
             'schedule': crontab(minute='*/5'),  # Tous les 5 minutes
         },
-        'send-email-notifications': {
-            'task': 'podcastSafe.tasks.send_new_episode_notifications',
-            'schedule': crontab(hour=12, minute=0),  # Chaque jour à midi
-        },
+        # Notification par email : envoyée immédiatement à la publication
+        # d'un épisode (signal post_save), voir podcastSafe/signals.py.
         'daily-database-backup': {
             'task': 'podcastSafe.tasks.backup_database_task',
             'schedule': crontab(hour=3, minute=30),  # Chaque jour à 3h30 (faible trafic)

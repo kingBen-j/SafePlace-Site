@@ -16,8 +16,8 @@ def profile_info(request):
     try:
         if getattr(request.user, 'email', None):
             sub = Subscription.objects.filter(email=request.user.email).first()
-            if sub and sub.photo_url:
-                profile_photo_url = sub.photo_url
+            if sub:
+                profile_photo_url = sub.get_photo_url()
     except (OperationalError, ProgrammingError):
         pass
     return {'profile_photo_url': profile_photo_url, 'profile_initials': initials}

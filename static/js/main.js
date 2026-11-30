@@ -96,50 +96,36 @@
   });
 
   /* ─────────────────────────────────────────────
-     6. Share panels (cards list pages)
+     6. Bouton de partage unique (Web Share API)
+     .js-share-toggle : data-title, data-url
+     Ouvre le sélecteur natif de partage (tous
+     réseaux sociaux / apps installées) ; fallback
+     copie le lien si l'API n'est pas supportée.
   ───────────────────────────────────────────── */
-  document.addEventListener('click', function (e) {
-    var toggle = e.target.closest('.js-share-toggle');
-    if (toggle) {
-      e.stopPropagation();
-      var panel = toggle.parentElement.querySelector('.share-panel');
-      if (!panel) return;
-      var wasOpen = panel.classList.contains('open');
-      document.querySelectorAll('.share-panel').forEach(function (p) { p.classList.remove('open'); });
-      if (!wasOpen) panel.classList.add('open');
-      return;
+  function spShare(title, url) {
+    var absUrl = url || location.href;
+    if (absUrl.indexOf('/') === 0) absUrl = location.origin + absUrl;
+    if (navigator.share) {
+      navigator.share({ title: title || document.title, url: absUrl }).catch(function () {});
+    } else {
+      navigator.clipboard.writeText(absUrl).then(function () {
+        showToast('Lien copié dans le presse-papier !', 'link');
+      }).catch(function () {
+        window.prompt('Copiez ce lien :', absUrl);
+      });
     }
-    /* Close all on outside click */
-    document.querySelectorAll('.share-panel').forEach(function (p) { p.classList.remove('open'); });
-  });
+  }
+  window.spShare = spShare;
 
-  /* ─────────────────────────────────────────────
-     7. Copy-link buttons
-  ───────────────────────────────────────────── */
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-copy-link');
+    var btn = e.target.closest('.js-share-toggle');
     if (!btn) return;
-    var url = btn.dataset.url || location.href;
-    if (url && url.startsWith('/')) url = location.origin + url;
-    navigator.clipboard.writeText(url).then(function () {
-      var orig = btn.innerHTML;
-      btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:17px;color:#416900">check</span> Copié !';
-      var panel = btn.closest('.share-panel');
-      if (panel) panel.classList.remove('open');
-      setTimeout(function () { btn.innerHTML = orig; }, 2200);
-    }).catch(function () {
-      /* Fallback for older browsers */
-      var ta = document.createElement('textarea');
-      ta.value = url;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    });
+    e.preventDefault();
+    spShare(btn.dataset.title, btn.dataset.url);
   });
 
   /* ─────────────────────────────────────────────
-     8. Reminder button (home hero)
+     7. Reminder button (home hero)
   ───────────────────────────────────────────── */
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('.js-reminder-btn');

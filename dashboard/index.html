@@ -545,6 +545,9 @@ tr:hover td{background:rgba(159,247,0,.045)}
       <span class="material-symbols-outlined">mail</span>Messages
       <span class="sb-badge" id="badge-messages" style="display:none">0</span>
     </div>
+    <div class="sb-item" data-section="subscribers">
+      <span class="material-symbols-outlined">group</span>Abonnés
+    </div>
   </nav>
 
   <div class="sb-footer">
@@ -1013,6 +1016,17 @@ tr:hover td{background:rgba(159,247,0,.045)}
         </button>
       </div>
       <div class="table-wrap"><div id="messages-body"></div></div>
+    </div>
+
+    <!-- ════ ABONNÉS ════ -->
+    <div class="section" id="section-subscribers">
+      <div class="table-wrap">
+        <div class="table-head">
+          <span class="table-title" id="subscribers-count">Abonnés</span>
+          <div class="search-box"><span class="material-symbols-outlined">search</span><input id="subscriber-search" placeholder="Rechercher…" oninput="SP.sections.subscribers.search(this.value)"/></div>
+        </div>
+        <div id="subscribers-body"></div>
+      </div>
     </div>
 
   </div><!-- /content -->
@@ -1570,7 +1584,7 @@ const SP = {
       overview:'Vue d\'ensemble', analytics:'Analytiques',
       podcasts:'Podcasts', videos:'Vidéos', lives:'Multistream',
       events:'Événements', categories:'Catégories',
-      comments:'Commentaires', messages:'Messages'
+      comments:'Commentaires', messages:'Messages', subscribers:'Abonnés'
     };
     document.getElementById('page-title').textContent = titles[section] || section;
     const loaders = {
@@ -1583,6 +1597,7 @@ const SP = {
       categories: () => SP.sections.categories.load(),
       comments: () => SP.sections.comments.load(),
       messages: () => SP.sections.messages.load(),
+      subscribers: () => SP.sections.subscribers.load(),
     };
     if (loaders[section]) loaders[section]();
     document.getElementById('sidebar').classList.remove('open');
@@ -2311,6 +2326,57 @@ const SP = {
     },
 
     /* ── SUBSCRIBERS ── */
+    subscribers: {
+      _all: [],
+      _timer: null,
+      search(q) {
+        clearTimeout(SP.sections.subscribers._timer);
+        SP.sections.subscribers._timer = setTimeout(() => SP.sections.subscribers.render(q), 250);
+      },
+      async load() {
+        document.getElementById('subscribers-body').innerHTML = '<div class="loading"><span class="material-symbols-outlined spin">progress_activity</span></div>';
+        try {
+          const d = await SP.get('/subscriptions/');
+          SP.sections.subscribers._all = d.subscriptions || [];
+          SP.sections.subscribers.render(document.getElementById('subscriber-search').value);
+        } catch (e) { SP.toast('Erreur abonnés: ' + e.message, 'error'); }
+      },
+      render(q) {
+        const stats = SP.sections.subscribers._all;
+        const needle = (q || '').trim().toLowerCase();
+        const items = needle
+          ? stats.filter(s => `${s.first_name} ${s.last_name} ${s.email}`.toLowerCase().includes(needle))
+          : stats;
+        const active = SP.sections.subscribers._all.filter(s => s.is_active).length;
+        document.getElementById('subscribers-count').textContent = `Abonnés (${SP.sections.subscribers._all.length} total · ${active} actifs)`;
+        const el = document.getElementById('subscribers-body');
+        if (!items.length) { el.innerHTML = '<div class="empty"><span class="material-symbols-outlined">group</span><p>Aucun abonné</p></div>'; return; }
+        const notifTag = (on, label) => `<span class="badge ${on ? 'badge-green' : 'badge-gray'}" style="margin-right:4px">${label}</span>`;
+        el.innerHTML = `<table><thead><tr><th>Nom</th><th>Email</th><th>Notifications</th><th>Statut</th><th>Depuis</th><th>Actions</th></tr></thead><tbody>
+          ${items.map(s => `<tr>
+            <td>${(s.first_name || '') + ' ' + (s.last_name || '')}</td>
+            <td class="td-truncate">${s.email}</td>
+            <td>${notifTag(s.notify_podcasts, 'Podcasts')}${notifTag(s.notify_live, 'Lives')}${notifTag(s.notify_videos, 'Vidéos')}</td>
+            <td><span class="badge ${s.is_active ? 'badge-green' : 'badge-gray'}">${s.is_active ? 'Actif' : 'Inactif'}</span></td>
+            <td style="font-size:.75rem;color:var(--muted)">${s.created_at}</td>
+            <td class="td-actions">
+              <button class="btn btn-danger btn-sm btn-icon" title="Supprimer" onclick="SP.sections.subscribers.del(${s.id},'${(s.first_name + ' ' + s.last_name).replace(/'/g, "\\'")}')">
+                <span class="material-symbols-outlined" style="font-size:16px">delete</span>
+              </button>
+            </td>
+          </tr>`).join('')}
+        </tbody></table>`;
+      },
+      del(id, name) {
+        SP.confirm('Supprimer l\'abonné', `« ${name || 'Cet abonné'} » sera définitivement retiré de la liste des abonnés.`, async () => {
+          try {
+            await SP.del(`/subscriptions/${id}/delete/`);
+            SP.toast('Abonné supprimé.');
+            SP.sections.subscribers.load();
+          } catch (e) { SP.toast('Erreur: ' + e.message, 'error'); }
+        });
+      },
+    },
   },
 
   /* ══════════════════════════════

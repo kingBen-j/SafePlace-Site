@@ -1,10 +1,9 @@
-version: '3.9'
-
 services:
   # Service PostgreSQL - Base de données locale (useful for development)
   db:
     image: postgres:16-alpine
     container_name: safeplace_db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-safeplace_db}
       POSTGRES_USER: ${DB_USER:-safeplace_user}
@@ -12,10 +11,8 @@ services:
       POSTGRES_INITDB_ARGS: "--encoding=UTF8"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-safeplace_user}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-safeplace_user} -d ${DB_NAME:-safeplace_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,11 +23,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: safeplace_redis
+    restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -43,30 +39,31 @@ services:
   web:
     build: .
     container_name: safeplace_web
+    restart: unless-stopped
     command: >
       sh -c "python manage.py migrate &&
              python manage.py collectstatic --noinput &&
-             gunicorn --bind 0.0.0.0:8000 --workers 4 --timeout 120 Safeplace.wsgi:application"
+             gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 120 Safeplace.wsgi:application"
     environment:
       DEBUG: ${DEBUG:-False}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY manquant, definissez-le dans .env}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
-      
-      # Base de données
-      DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ${DB_NAME:-safeplace_db}
-      DB_USER: ${DB_USER:-safeplace_user}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}
-      DB_HOST: ${DB_HOST:-db}
-      DB_PORT: 5432
-      
-      # Redis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}
-      
-      # Payment provider removed (Stripe)
-      
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      ADMIN_URL_PATH: ${ADMIN_URL_PATH:-admin/}
+      SITE_URL: ${SITE_URL:-http://127.0.0.1:8000}
+      MAIN_SITE_URL: ${MAIN_SITE_URL:-http://127.0.0.1:8000}
+      MAIN_API_URL: ${MAIN_API_URL:-http://127.0.0.1:8000/api/v1/}
+      DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:-}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      DASHBOARD_NETLIFY_URL: ${DASHBOARD_NETLIFY_URL:-https://poetic-torte-67284f.netlify.app}
+
+      # Base de données (noms lus par Safeplace/settings.py)
+      DATABASE_URL: postgres://${DB_USER:-safeplace_user}:${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}@db:5432/${DB_NAME:-safeplace_db}?sslmode=disable
+
+      # Celery / Redis
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+
       # Email
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
@@ -74,15 +71,12 @@ services:
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
-    
+
     volumes:
       - .:/app
       - static_volume:/app/staticfiles
       - media_volume:/app/media
-    
-    ports:
-      - "8000:8000"
-    
+
     depends_on:
       db:
         condition: service_healthy
@@ -96,21 +90,23 @@ services:
   celery:
     build: .
     container_name: safeplace_celery
+    restart: unless-stopped
     command: celery -A Safeplace worker -l info
     environment:
       DEBUG: ${DEBUG:-False}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY manquant, definissez-le dans .env}
-      DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ${DB_NAME:-safeplace_db}
-      DB_USER: ${DB_USER:-safeplace_user}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}
-      DB_HOST: ${DB_HOST:-db}
-      DB_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}
-      # Payment provider removed (Stripe)
-    
+      DATABASE_URL: postgres://${DB_USER:-safeplace_user}:${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}@db:5432/${DB_NAME:-safeplace_db}?sslmode=disable
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+      SITE_URL: ${SITE_URL:-http://127.0.0.1:8000}
+      MAIN_SITE_URL: ${MAIN_SITE_URL:-http://127.0.0.1:8000}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
+
     volumes:
       - .:/app
     
@@ -126,20 +122,23 @@ services:
   celery_beat:
     build: .
     container_name: safeplace_celery_beat
+    restart: unless-stopped
     command: celery -A Safeplace beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     environment:
       DEBUG: ${DEBUG:-False}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY manquant, definissez-le dans .env}
-      DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ${DB_NAME:-safeplace_db}
-      DB_USER: ${DB_USER:-safeplace_user}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}
-      DB_HOST: ${DB_HOST:-db}
-      DB_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}
-    
+      DATABASE_URL: postgres://${DB_USER:-safeplace_user}:${DB_PASSWORD:?DB_PASSWORD manquant, definissez-le dans .env}@db:5432/${DB_NAME:-safeplace_db}?sslmode=disable
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant, definissez-le dans .env}@redis:6379/0
+      SITE_URL: ${SITE_URL:-http://127.0.0.1:8000}
+      MAIN_SITE_URL: ${MAIN_SITE_URL:-http://127.0.0.1:8000}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
+
     volumes:
       - .:/app
     
@@ -151,34 +150,18 @@ services:
     networks:
       - safeplace_network
 
-  # Service Dashboard - Interface d'administration
-  dashboard:
-    build:
-      context: ./dashboard-service
-    container_name: safeplace_dashboard
-    command: >
-      sh -c "python manage.py migrate &&
-             python manage.py runserver 0.0.0.0:8001"
-    environment:
-      DEBUG: "True"
-      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY manquant, definissez-le dans .env}
-      ALLOWED_HOSTS: "*"
-      MAIN_API_URL: http://web:8000/api/v1/
-      DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:?DASHBOARD_API_KEY manquant, definissez-le dans .env}
-    ports:
-      - "8001:8001"
-    depends_on:
-      - web
-    networks:
-      - safeplace_network
-
   # Service Nginx - Reverse proxy et serveur statique
+  # (dashboard non déployé ici : c'est un site statique déployé séparément, cf. README)
   nginx:
     image: nginx:alpine
     container_name: safeplace_nginx
+    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      # Caddy (hôte) gère déjà le 80/443 + TLS et reverse-proxy vers 8080.
+      # Lié à 127.0.0.1 uniquement : sans ça, Docker ouvre 0.0.0.0:8080 et
+      # court-circuite ufw + Caddy (TLS et toute restriction d'IP), rendant
+      # le site joignable en HTTP brut sur l'IP publique du serveur.
+      - "127.0.0.1:8080:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - static_volume:/app/staticfiles:ro
@@ -186,7 +169,6 @@ services:
       - ./ssl:/etc/nginx/ssl:ro
     depends_on:
       - web
-      - dashboard
     networks:
       - safeplace_network
 
